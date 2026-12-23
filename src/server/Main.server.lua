@@ -67,12 +67,10 @@ end
 local function teleport(player: Player, position: Vector3): boolean
     if player.Parent ~= Players then return false end
     local character = player.Character
-    if not character then
-        local ok, result = pcall(function()
-            return player.CharacterAdded:Wait()
-        end)
-        if not ok then return false end
-        character = result
+    local deadline = os.clock() + 5
+    while not character and player.Parent == Players and os.clock() < deadline do
+        task.wait(0.1)
+        character = player.Character
     end
     if not character or player.Character ~= character or not character.Parent then return false end
 

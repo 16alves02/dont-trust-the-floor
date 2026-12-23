@@ -25,7 +25,7 @@ function EconomyService.Purchase(player: Player, itemId: any)
         callbacks.applyCosmetic(player)
         callbacks.notify(player, tostring(result) .. " equipado!")
         callbacks.sync(player)
-        Data.Save(player)
+        task.spawn(Data.Save, player)
     else
         callbacks.notify(player, tostring(result))
     end

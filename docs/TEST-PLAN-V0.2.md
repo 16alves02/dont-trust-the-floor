@@ -35,7 +35,7 @@ Este plano é para executar no Roblox Studio depois de sincronizar a branch com 
 Executar cada evento individualmente e terminar a ronda antes de terminar o respetivo efeito temporário.
 
 - [ ] Chão vermelho: elimina apenas quem está numa plataforma perigosa.
-- [ ] Plataformas a cair: elimina ocupantes antes da queda e não mantém conexões após cleanup.
+- [ ] Plataformas a cair: elimina ocupantes antes da queda; tarefas pendentes e tweens são cancelados no cleanup.
 - [ ] Não te mexas: callback não elimina jogadores depois de Results/Cleanup.
 - [ ] Chão tóxico: cores e Danger são restaurados no fim.
 - [ ] Piso turbo: WalkSpeed original é restaurado.

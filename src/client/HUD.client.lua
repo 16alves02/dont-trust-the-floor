@@ -212,7 +212,8 @@ pcall(function()
         local title = speaker:GetAttribute("DTF_Title")
         if type(title) ~= "string" or title == "" then return nil end
         local properties = Instance.new("TextChatMessageProperties")
-        properties.PrefixText = "[" .. title .. "] " .. message.PrefixText
+        local prefix = title == "VIP" and '<font color="#FFD700">[VIP]</font> ' or ("[" .. title .. "] ")
+        properties.PrefixText = prefix .. message.PrefixText
         return properties
     end
 end)

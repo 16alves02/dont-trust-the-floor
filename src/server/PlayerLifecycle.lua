@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local PlayerLifecycle = {}
 local dependencies: any = nil
 local characterConnections: {[Player]: RBXScriptConnection} = {}
+local attached: {[Player]: boolean} = {}
 
 function PlayerLifecycle.Init(config: any)
     dependencies = config
@@ -61,6 +62,8 @@ local function handleCharacter(player: Player, character: Model, wasParticipantW
 end
 
 function PlayerLifecycle.Attach(player: Player)
+    if attached[player] then return end
+    attached[player] = true
     characterConnections[player] = player.CharacterAdded:Connect(function(character)
         local wasParticipant = dependencies.isParticipant(player) and dependencies.isAlive(player)
         task.spawn(handleCharacter, player, character, wasParticipant)
@@ -84,6 +87,7 @@ function PlayerLifecycle.Release(player: Player)
     local connection = characterConnections[player]
     if connection and connection.Connected then connection:Disconnect() end
     characterConnections[player] = nil
+    attached[player] = nil
 
     dependencies.onRemoving(player)
     dependencies.data.Release(player)

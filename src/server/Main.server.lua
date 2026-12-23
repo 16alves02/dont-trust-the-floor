@@ -203,9 +203,10 @@ local function buildLobby()
     end
 end
 
-local function markDanger(tile: BasePart, color: Color3?)
+local function markDanger(tile: BasePart, color: Color3?, reason: string?)
     if RoundManager.GetState() ~= "Active" or not tile.Parent then return end
     Arena.Danger(tile, color)
+    tile:SetAttribute("DangerReason", reason or "Piso perigoso!")
 
     local params = OverlapParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -218,7 +219,7 @@ local function markDanger(tile: BasePart, color: Color3?)
     for _, part in ipairs(parts) do
         local model = part:FindFirstAncestorOfClass("Model")
         local player = model and Players:GetPlayerFromCharacter(model)
-        if player and alive[player] then eliminate(player) end
+        if player and alive[player] then eliminate(player, reason or "Piso perigoso!") end
     end
 end
 
@@ -229,13 +230,16 @@ local function runRandomEvent(token: number)
 
     if eventIndex == 1 then
         for _, tile in ipairs(tiles) do
-            if math.random() < 0.34 then markDanger(tile) end
+            if math.random() < 0.34 then markDanger(tile, nil, "Chão vermelho! Foste eliminado.") end
         end
+        EventService.Delay(4, function()
+            for _, tile in ipairs(tiles) do Arena.Safe(tile) end
+        end)
         message = "CHÃO VERMELHO — evita as plataformas vermelhas!"
     elseif eventIndex == 2 then
         for _, tile in ipairs(tiles) do
             if math.random() < 0.2 then
-                markDanger(tile)
+                markDanger(tile, nil, "Plataforma a cair! Foste eliminado.")
                 Arena.Drop(tile)
             end
         end
@@ -259,7 +263,7 @@ local function runRandomEvent(token: number)
         EventService.Delay(1.5, function()
             for _, tile in ipairs(tiles) do
                 if tile.Parent and not tile:GetAttribute("Dropping") then
-                    markDanger(tile, Color3.fromRGB(155, 65, 255))
+                    markDanger(tile, Color3.fromRGB(155, 65, 255), "Chão tóxico! Foste eliminado.")
                 end
             end
             EventService.Delay(4, function()
@@ -291,7 +295,7 @@ local function runRandomEvent(token: number)
             end
         end
         EventService.Delay(1.5, function()
-            for _, tile in ipairs(unsafe) do markDanger(tile) end
+            for _, tile in ipairs(unsafe) do markDanger(tile, nil, "Plataforma laranja! Foste eliminado.") end
             EventService.Delay(4, function()
                 for _, tile in ipairs(tiles) do Arena.Safe(tile) end
             end)
@@ -318,7 +322,7 @@ local function runRandomEvent(token: number)
     elseif eventIndex == 8 then
         for _, tile in ipairs(tiles) do
             if math.random() < 0.5 then
-                markDanger(tile)
+                markDanger(tile, nil, "Plataforma a cair! Foste eliminado.")
                 Arena.Drop(tile)
             end
         end
@@ -337,7 +341,7 @@ local function runRandomEvent(token: number)
     elseif eventIndex == 10 then
         for _, tile in ipairs(tiles) do
             if math.random() < 0.28 then
-                markDanger(tile)
+                markDanger(tile, nil, "Telha instável! Foste eliminado.")
                 for step = 1, 5 do
                     local offset = (step % 2 == 1) and 0.2 or 0
                     EventService.Delay((step - 1) * 0.14, function()
@@ -346,6 +350,9 @@ local function runRandomEvent(token: number)
                 end
                 EventService.Delay(0.7, function()
                     if tile.Parent then tile.Position -= Vector3.new(0, 0.2, 0) end
+                end)
+                EventService.Delay(4, function()
+                    if tile.Parent then Arena.Safe(tile) end
                 end)
             end
         end
@@ -508,7 +515,8 @@ local function startRound()
             local root = model:FindFirstChild("HumanoidRootPart")
             if not root or not root:IsA("BasePart") then return end
             if (root.Position - tile.Position).Magnitude > tile.Size.Magnitude + 6 then return end
-            eliminate(player)
+            local reason = tile:GetAttribute("DangerReason")
+            eliminate(player, type(reason) == "string" and reason or "Piso perigoso!")
         end))
     end
 

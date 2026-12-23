@@ -8,6 +8,7 @@ local EventService = require(script.Parent.EventService)
 local Data = require(script.Parent.DataService)
 local Arena = require(script.Parent.ArenaService)
 local Economy = require(script.Parent.EconomyService)
+local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 
 local remotes = ReplicatedStorage:FindFirstChild("DTF_Remotes") or Instance.new("Folder")
 remotes.Name = "DTF_Remotes"
@@ -28,7 +29,7 @@ local Buy = getRemote("Buy")
 local alive: {[Player]: boolean} = {}
 local participants: {[Player]: boolean} = {}
 local eliminatedAt: {[Player]: number} = {}
-local characterAddedConnections: {[Player]: RBXScriptConnection} = {}
+
 
 local function notify(player: Player, message: string)
     if player.Parent == Players then Notify:FireClient(player, message) end
@@ -65,30 +66,6 @@ local function transition(nextState: string, phase: string, timeLeft: number, ex
     publish(phase, timeLeft, extra)
 end
 
-local function teleport(player: Player, position: Vector3): boolean
-    if player.Parent ~= Players then return false end
-    local character = player.Character
-    local deadline = os.clock() + 5
-    while not character and player.Parent == Players and os.clock() < deadline do
-        task.wait(0.1)
-        character = player.Character
-    end
-    if not character or player.Character ~= character or not character.Parent then return false end
-
-    local root = character:FindFirstChild("HumanoidRootPart")
-    if not root then
-        root = character:WaitForChild("HumanoidRootPart", 5)
-    end
-    if not root or not root:IsA("BasePart") or not character.Parent then return false end
-
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if not humanoid or humanoid.Health <= 0 then return false end
-
-    local ok = pcall(function()
-        character:PivotTo(CFrame.new(position + Vector3.new(0, 4, 0)))
-    end)
-    return ok
-end
 
 local function eliminate(player: Player, reason: string?, killCharacter: boolean?)
     local state = RoundManager.GetState()
@@ -365,61 +342,30 @@ local function runRandomEvent(token: number)
     end
 end
 
-local function handleCharacter(player: Player, character: Model, wasParticipantWhenAdded: boolean)
-    local humanoid = character:WaitForChild("Humanoid", 10)
-    if humanoid and humanoid:IsA("Humanoid") then
-        humanoid.Died:Connect(function()
-            if participants[player] and alive[player] then
-                eliminate(player, "Foste eliminado. Podes voltar na próxima ronda.", false)
-            end
-        end)
-    end
+PlayerLifecycle.Init({
+    config = Config,
+    data = Data,
+    sync = sync,
+    applyCosmetic = applyCosmetic,
+    isParticipant = function(player) return participants[player] == true end,
+    isAlive = function(player) return alive[player] == true end,
+    eliminate = eliminate,
+    onRemoving = function(player)
+        alive[player] = nil
+        participants[player] = nil
+        Economy.Release(player)
+        eliminatedAt[player] = nil
+    end,
+})
 
-    task.wait(0.15)
-    if player.Parent ~= Players or player.Character ~= character then return end
-    applyCosmetic(player)
-
-    if wasParticipantWhenAdded and participants[player] and alive[player] then
-        eliminate(player, "Respawn durante a ronda: eliminado.", false)
-    end
-    -- Um CharacterAdded nunca reinscreve o jogador como participante.
-    teleport(player, Config.LobbyOrigin)
-end
-
-local function attachPlayer(player: Player)
-    characterAddedConnections[player] = player.CharacterAdded:Connect(function(character)
-        local wasParticipant = participants[player] == true and alive[player] == true
-        task.spawn(handleCharacter, player, character, wasParticipant)
-    end)
-    if player.Character then
-        local wasParticipant = participants[player] == true and alive[player] == true
-        task.spawn(handleCharacter, player, player.Character, wasParticipant)
-    end
-
-    task.spawn(function()
-        Data.Load(player)
-        if player.Parent == Players then sync(player) end
-    end)
-end
-
-local function releasePlayer(player: Player)
-    alive[player] = nil
-    participants[player] = nil
-    Economy.Release(player)
-    local characterConnection = characterAddedConnections[player]
-    if characterConnection and characterConnection.Connected then characterConnection:Disconnect() end
-    characterAddedConnections[player] = nil
-    eliminatedAt[player] = nil
-    Data.Release(player)
-end
 
 Buy.OnServerEvent:Connect(function(player: Player, itemId: any)
     Economy.Purchase(player, itemId)
 end)
 
-Players.PlayerAdded:Connect(attachPlayer)
-Players.PlayerRemoving:Connect(releasePlayer)
-for _, player in ipairs(Players:GetPlayers()) do attachPlayer(player) end
+Players.PlayerAdded:Connect(PlayerLifecycle.Attach)
+Players.PlayerRemoving:Connect(PlayerLifecycle.Release)
+for _, player in ipairs(Players:GetPlayers()) do PlayerLifecycle.Attach(player) end
 
 buildLobby()
 
@@ -445,7 +391,7 @@ local function finishRound(token: number)
         end
         task.spawn(function()
             task.wait(0.25)
-            teleport(player, Config.LobbyOrigin)
+            PlayerLifecycle.Teleport(player, Config.LobbyOrigin)
         end)
         Data.Save(player)
     end

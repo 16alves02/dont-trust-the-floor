@@ -69,6 +69,12 @@ function Data.Load(player: Player)
 
         if persisted and pendingWrites[userId] == pending then
             pendingWrites[userId] = nil
+            if player.Parent ~= Players then return nil end
+            profiles[player] = clean(pending)
+            loadedSuccessfully[player] = true
+            dirtyVersion[player] = 0
+            player:SetAttribute("DataLoadFailed", false)
+            return profiles[player]
         elseif not persisted then
             if player.Parent ~= Players then return nil end
             profiles[player] = clean(pending)

@@ -1,6 +1,6 @@
 --!strict
 return table.freeze({
-    DataStoreName = "DontTrustYourFriend_v1",
+    DataStoreName = "DontTrustTheFloor_v2",
     MinPlayers = 2,
     MaxPlayers = 8,
     Intermission = 10,

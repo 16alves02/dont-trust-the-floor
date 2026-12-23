@@ -138,15 +138,16 @@ local accessibilityClose = make("TextButton", "AccessibilityClose", accessibilit
 corner(accessibilityClose, 8)
 
 local defaults = Config.AccessibilityDefaults or {}
-local settings = {
+type SettingKey = "highContrast" | "largeText" | "reduceMotion" | "soundEnabled"
+local settings: {[SettingKey]: boolean} = {
     highContrast = defaults.HighContrast ~= false,
     largeText = defaults.LargeText == true,
     reduceMotion = defaults.ReduceMotion ~= false,
     soundEnabled = defaults.SoundEnabled ~= false,
 }
 
-local settingButtons: {[string]: TextButton} = {}
-local settingLabels = {
+local settingButtons: {[SettingKey]: TextButton} = {}
+local settingLabels: {[SettingKey]: string} = {
     highContrast = "ALTO CONTRASTE",
     largeText = "TEXTO MAIOR",
     reduceMotion = "MOVIMENTO REDUZIDO",
@@ -187,7 +188,7 @@ local function refreshAccessibility()
     notice.TextSize = settings.largeText and 22 or 18
 end
 
-local function addSettingRow(key: string, order: number)
+local function addSettingRow(key: SettingKey, order: number)
     local button = make("TextButton", key, accessibilityPanel, {
         Position = UDim2.new(0, 14, 0, 54 + (order - 1) * 58),
         Size = UDim2.new(1, -28, 0, 42), ZIndex = 31,

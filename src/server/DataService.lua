@@ -141,7 +141,7 @@ end
 function Data.AddCoins(player: Player, amount: number)
     local profile = profiles[player]
     if not profile or not loadedSuccessfully[player] then return false end
-    if type(amount) ~= "number" or amount ~= amount or amount == math.huge or amount == -math.huge then return false end
+    if type(amount) ~= "number" or amount < 0 or amount ~= amount or amount == math.huge or amount == -math.huge then return false end
 
     profile.Coins = math.max(0, profile.Coins + math.floor(amount))
     markDirty(player)

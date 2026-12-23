@@ -375,6 +375,11 @@ local function finishRound(token: number)
 
     local survivors = alivePlayers()
     Economy.AwardRound(token, survivors)
+    task.delay(1.5, function()
+        if RoundManager.IsCurrent(token) and RoundManager.GetState() == "Results" then
+            Economy.AwardRound(token, survivors)
+        end
+    end)
 
     task.wait(7)
     transition("Cleanup", "A LIMPAR", 0, "A preparar a próxima ronda")

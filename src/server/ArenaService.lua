@@ -43,15 +43,15 @@ function Arena.Build(onTrapTriggered: (Player, Vector3) -> ())
 
     -- Percurso compacto com saltos alternados e plataformas largas o suficiente para mobile.
     local path = {
-        Vector3.new(0, 13, 27), Vector3.new(12, 15, 43), Vector3.new(0, 17, 59),
-        Vector3.new(-12, 19, 75), Vector3.new(0, 21, 91), Vector3.new(12, 23, 107),
-        Vector3.new(0, 25, 123), Vector3.new(-12, 27, 139), Vector3.new(0, 29, 155),
-        Vector3.new(12, 31, 171), Vector3.new(0, 33, 187), Vector3.new(0, 35, 205),
+        Vector3.new(0, 1, 16), Vector3.new(7, 2, 31), Vector3.new(0, 3, 46),
+        Vector3.new(-7, 4, 61), Vector3.new(0, 5, 76), Vector3.new(7, 6, 91),
+        Vector3.new(0, 7, 106), Vector3.new(-7, 8, 121), Vector3.new(0, 9, 136),
+        Vector3.new(7, 10, 151), Vector3.new(0, 11, 166), Vector3.new(0, 12, 181),
     }
 
     for index, offset in ipairs(path) do
         local position = start + offset
-        local platform = makePart("Platform_" .. index, Vector3.new(index % 3 == 0 and 17 or 13, 2, 13), position, COLORS[((index - 1) % #COLORS) + 1])
+        local platform = makePart("Platform_" .. index, Vector3.new(index % 3 == 0 and 20 or 18, 2, 16), position, COLORS[((index - 1) % #COLORS) + 1])
         platform:SetAttribute("CourseIndex", index)
         if index == 4 or index == 8 then
             local checkpoint = makePart("Checkpoint_" .. index, Vector3.new(16, 0.35, 16), position + Vector3.new(0, 1.2, 0), Color3.fromRGB(90, 255, 160), Enum.Material.Neon)
@@ -83,7 +83,7 @@ function Arena.Build(onTrapTriggered: (Player, Vector3) -> ())
         table.insert(trapStations, station)
     end
 
-    finishPart = makePart("FinishGate", Vector3.new(30, 12, 4), start + Vector3.new(0, 7, 226), Color3.fromRGB(75, 255, 150), Enum.Material.Neon)
+    finishPart = makePart("FinishGate", Vector3.new(30, 12, 4), start + Vector3.new(0, 7, 200), Color3.fromRGB(75, 255, 150), Enum.Material.Neon)
     finishPart.Transparency = 0.55
     finishPart.CanCollide = false
 

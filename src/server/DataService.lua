@@ -1,9 +1,20 @@
 --!strict
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
-local Store = DataStoreService:GetDataStore(Config.DataStoreName)
+local IS_STUDIO = RunService:IsStudio()
+local Store: any = nil
+
+-- O Studio usa perfis temporários em memória. Não tenta sequer obter o DataStore,
+-- porque isso exige uma experiência publicada e acesso de API ativado.
+if not IS_STUDIO then
+    Store = DataStoreService:GetDataStore(Config.DataStoreName)
+else
+    warn("[Data] Studio test mode: profiles are temporary and will not be saved.")
+end
+
 local Data = {}
 
 local profiles = {}
@@ -45,6 +56,16 @@ local function markDirty(player)
 end
 
 function Data.Load(player: Player)
+    if player.Parent ~= Players then return nil end
+
+    if IS_STUDIO then
+        profiles[player] = clean(nil)
+        loadedSuccessfully[player] = true
+        dirtyVersion[player] = 0
+        player:SetAttribute("DataLoadFailed", false)
+        return profiles[player]
+    end
+
     local userId = player.UserId
     while pendingSaving[userId] do task.wait(0.1) end
 
@@ -196,6 +217,11 @@ local function writeSnapshot(userId: number, snapshot, attempts: number): boolea
 end
 
 function Data.Save(player: Player): boolean
+    if IS_STUDIO then
+        -- O progresso funciona durante a sessão, mas nunca é persistido no Studio.
+        return profiles[player] ~= nil
+    end
+
     local profile = profiles[player]
     if not profile or not dirtyVersion[player] or dirtyVersion[player] == 0 then return true end
     if not loadedSuccessfully[player] then
@@ -221,6 +247,8 @@ function Data.Save(player: Player): boolean
 end
 
 function Data.FlushPending()
+    if IS_STUDIO then return end
+
     for userId, snapshot in pairs(pendingWrites) do
         local hasActiveProfile = false
         for player in pairs(profiles) do

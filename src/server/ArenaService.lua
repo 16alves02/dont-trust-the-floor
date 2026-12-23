@@ -66,7 +66,7 @@ local function addWorldLabel(part: BasePart, title: string, subtitle: string?): 
     label.Size = UDim2.new(1, -8, 1, -4)
     label.Position = UDim2.fromOffset(4, 2)
     label.Font = Enum.Font.GothamBlack
-    label.Text = subtitle and (title .. "\\n" .. subtitle) or title
+    label.Text = subtitle and (title .. "\n" .. subtitle) or title
     label.TextColor3 = Color3.new(1, 1, 1)
     label.TextStrokeTransparency = 0.15
     label.TextScaled = true
@@ -284,13 +284,13 @@ function Arena.Build(handlers: any)
         local gateLabel = lockLeft and leftGateLabel or rightGateLabel
         gate.Transparency = 0.05
         gate.CanCollide = true
-        gateLabel.Text = (lockLeft and "SAÍDA A" or "SAÍDA B") .. "\\nBLOQUEADA • 4s"
+        gateLabel.Text = (lockLeft and "SAÍDA A" or "SAÍDA B") .. "\nBLOQUEADA • 4s"
         announce(handlers, player, "o Bloqueio do Labirinto", "Alert")
         EventService.Delay(4, function()
             if gate.Parent then
                 gate.Transparency = 0.55
                 gate.CanCollide = false
-                gateLabel.Text = (lockLeft and "SAÍDA A" or "SAÍDA B") .. "\\nABERTA"
+                gateLabel.Text = (lockLeft and "SAÍDA A" or "SAÍDA B") .. "\nABERTA"
             end
         end)
     end)

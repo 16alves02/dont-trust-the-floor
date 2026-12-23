@@ -133,8 +133,9 @@ local function applyCosmetic(player: Player)
         end
     end
 
-    player:SetAttribute("DTF_Title", item and item.Type == "Title" and item.Name or "")
-    if not item then return end
+    local isVip = player:GetAttribute("DTF_VIP") == true
+    player:SetAttribute("DTF_Title", item and item.Type == "Title" and item.Name or (isVip and "VIP" or ""))
+    if not item and not isVip then return end
 
     local root = character:FindFirstChild("HumanoidRootPart")
     if item.Type == "Trail" and root then
@@ -153,14 +154,14 @@ local function applyCosmetic(player: Player)
         trail.Lifetime = 0.45
         trail.Color = ColorSequence.new(item.Color)
         trail.Parent = root
-    elseif item.Type == "Aura" then
+    elseif item and item.Type == "Aura" then
         local highlight = Instance.new("Highlight")
         highlight:SetAttribute("DTFCosmetic", true)
         highlight.FillColor = item.Color
         highlight.OutlineColor = item.Color
         highlight.FillTransparency = 0.72
         highlight.Parent = character
-    elseif item.Type == "Title" then
+    elseif item and item.Type == "Title" then
         local head = character:FindFirstChild("Head")
         if head then
             local gui = Instance.new("BillboardGui")
@@ -307,9 +308,32 @@ UseEmote.OnServerEvent:Connect(function(player: Player)
     Economy.UseEmote(player)
 end)
 
-Players.PlayerAdded:Connect(PlayerLifecycle.Attach)
+local function attachPlayer(player: Player)
+    PlayerLifecycle.Attach(player)
+    local passId = Config.VIPGamePassId or 0
+    if passId > 0 then
+        task.spawn(function()
+            local ok, ownsPass = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, passId)
+            if ok and player.Parent == Players then
+                player:SetAttribute("DTF_VIP", ownsPass == true)
+                applyCosmetic(player)
+            elseif not ok then
+                warn("[DTF] Não foi possível verificar o VIP para", player.UserId)
+            end
+        end)
+    end
+end
+
+Players.PlayerAdded:Connect(attachPlayer)
 Players.PlayerRemoving:Connect(PlayerLifecycle.Release)
-for _, player in ipairs(Players:GetPlayers()) do PlayerLifecycle.Attach(player) end
+for _, player in ipairs(Players:GetPlayers()) do attachPlayer(player) end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, gamePassId, wasPurchased)
+    if wasPurchased and gamePassId == (Config.VIPGamePassId or 0) then
+        player:SetAttribute("DTF_VIP", true)
+        applyCosmetic(player)
+    end
+end)
 
 buildLobby()
 
@@ -426,6 +450,7 @@ local function runRound()
             progress[player] = 0
             checkpoints[player] = startPosition
             skipUsed[player] = false
+            pendingSkip[player.UserId] = nil
             player:SetAttribute("DTF_Progress", 0)
             local offset = Vector3.new(((index - 1) % 4) * 7 - 10.5, 0, math.floor((index - 1) / 4) * 7 - 3.5)
             if not PlayerLifecycle.Teleport(player, startPosition + offset) then

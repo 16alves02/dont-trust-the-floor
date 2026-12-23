@@ -13,6 +13,7 @@ Jogo Roblox multiplayer de sobrevivência caótica, escrito em Luau e organizado
 - `src/server/RoundManager.lua`: máquina de estados e identificador de ronda.
 - `src/server/EventService.lua`: tarefas, ligações e efeitos temporários com cleanup por ronda.
 - `src/server/EconomyService.lua`: rate-limit de compras e recompensas idempotentes.
+- `src/server/PlayerLifecycle.lua`: entrada/saída, CharacterAdded, respawn e teleporte seguro.
 - `src/server/DataService.lua`: perfis, sanitização e persistência.
 - `src/server/ArenaService.lua`: geração, estado e destruição da arena.
 - `src/client/HUD.client.lua`: interface.

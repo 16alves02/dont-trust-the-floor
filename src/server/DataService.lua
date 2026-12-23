@@ -6,6 +6,7 @@ local Store=DSS:GetDataStore(Config.DataStoreName)
 local Data={}
 local profiles={}
 local dirty={}
+local loadedSuccessfully={}
 local function clean(raw)
     local p={Coins=0,Wins=0,Owned={},Equipped=""}
     if type(raw)=="table" then
@@ -24,7 +25,8 @@ function Data.Load(player)
         task.wait(attempt*1.5)
     end
     profiles[player]=ok and clean(result) or clean(nil)
-    if not ok then player:SetAttribute("DataLoadFailed",true); warn("[Data] Load failed",player.UserId,result) end
+    loadedSuccessfully[player]=ok
+    if not ok then player:SetAttribute("DataLoadFailed",true); warn("[Data] Load failed; writes disabled to prevent overwriting existing data",player.UserId,result) end
     return profiles[player]
 end
 function Data.Get(player) return profiles[player] end
@@ -56,6 +58,7 @@ function Data.Buy(player,id)
 end
 function Data.Save(player)
     local p=profiles[player]; if not p or not dirty[player] then return true end
+    if not loadedSuccessfully[player] then warn("[Data] Save blocked because load did not succeed",player.UserId); return false end
     local snapshot=clean(p)
     for attempt=1,5 do
         local ok,err=pcall(function()
@@ -66,5 +69,5 @@ function Data.Save(player)
     end
     return false
 end
-function Data.Release(player) Data.Save(player); profiles[player]=nil; dirty[player]=nil end
+function Data.Release(player) Data.Save(player); profiles[player]=nil; dirty[player]=nil; loadedSuccessfully[player]=nil end
 return Data

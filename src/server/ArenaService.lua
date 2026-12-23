@@ -117,7 +117,7 @@ function Arena.Build(handlers: any)
     -- FASE 1 — ponte falsa: os ladrilhos desaparecem durante três segundos.
     addStageSign(1, "PONTE FALSA", Vector3.new(0, 18, 17))
     for index = 1, 6 do
-        local tile = makePart("FakeBridge_" .. index, Vector3.new(13, 1.5, 9), Vector3.new(0, baseY, 25 + (index - 1) * 10), Color3.fromRGB(70, 180, 255))
+        local tile = makePart("FakeBridge_" .. index, Vector3.new(13, 1.5, 9), Vector3.new(0, baseY, 22 + (index - 1) * 10), Color3.fromRGB(70, 180, 255))
         tile:SetAttribute("BridgeTile", true)
         table.insert(fakeBridge, tile)
     end

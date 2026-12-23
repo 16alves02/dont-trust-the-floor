@@ -13,6 +13,7 @@ local lastUse: {[string]: number} = {}
 local fakeBridge: {BasePart} = {}
 local lasers: {{Part: BasePart, Z: number, Phase: number}} = {}
 local rotatingPlatforms: {{Part: BasePart, Angle: number}} = {}
+local laserHitAt: {[Player]: number} = {}
 local laserBoostUntil = 0
 local rotationDirection = 1
 local checkpointPart: BasePart? = nil
@@ -106,6 +107,7 @@ function Arena.Build(handlers: any)
     table.clear(fakeBridge)
     table.clear(lasers)
     table.clear(rotatingPlatforms)
+    table.clear(laserHitAt)
     laserBoostUntil = 0
     rotationDirection = 1
     checkpointPart = nil
@@ -141,9 +143,6 @@ function Arena.Build(handlers: any)
         local laser = makePart("MovingLaser_" .. index, Vector3.new(29, 1.2, 1.2), Vector3.new(0, baseY + 7, z), Color3.fromRGB(255, 35, 65), Enum.Material.Neon)
         laser.CanCollide = false
         table.insert(lasers, {Part = laser, Z = z, Phase = index * 1.7})
-        trackTouched(laser, function(player)
-            if handlers.isAlive(player) then handlers.onHit(player, "Atingido por um laser! Regressaste ao último checkpoint.") end
-        end)
     end
     addPrompt("Button_LaserBoost", Vector3.new(13, baseY + 2, 112), "Acelerar lasers", "SOBRECARGA", 8, handlers, function(player)
         laserBoostUntil = os.clock() + 5
@@ -263,7 +262,13 @@ function Arena.Build(handlers: any)
         if handlers.isAlive(player) then handlers.onHit(player, "Caíste da torre! Regressaste ao último checkpoint.", true) end
     end)
 
-    -- Movimento autoritativo no servidor; as ligações são desligadas no cleanup.
+    -- Movimento e colisão dos lasers são verificados no servidor.
+    -- CFrame em peças ancoradas não é uma base fiável para depender apenas de Touched.
+    local lastLaserScan = 0
+    local overlapParams = OverlapParams.new()
+    overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+    overlapParams.FilterDescendantsInstances = {folder}
+
     local heartbeat = RunService.Heartbeat:Connect(function(deltaTime)
         if not active then return end
         local now = os.clock()
@@ -277,6 +282,22 @@ function Arena.Build(handlers: any)
             if item.Part.Parent then
                 item.Angle += deltaTime * 0.9 * rotationDirection
                 item.Part.CFrame = CFrame.new(item.Part.Position) * CFrame.Angles(0, item.Angle, 0)
+            end
+        end
+
+        if now - lastLaserScan >= 0.1 then
+            lastLaserScan = now
+            for _, item in ipairs(lasers) do
+                if item.Part.Parent then
+                    for _, hit in ipairs(workspace:GetPartBoundsInBox(item.Part.CFrame, item.Part.Size, overlapParams)) do
+                        local player = playerFromHit(hit)
+                        if player and handlers.isAlive(player) and (laserHitAt[player] or 0) <= now then
+                            laserHitAt[player] = now + 1
+                            handlers.onHit(player, "Atingido por um laser! Regressaste ao último checkpoint.")
+                            break
+                        end
+                    end
+                end
             end
         end
     end)
@@ -300,6 +321,7 @@ function Arena.Destroy()
     table.clear(fakeBridge)
     table.clear(lasers)
     table.clear(rotatingPlatforms)
+    table.clear(laserHitAt)
     checkpointPart = nil
     finishPart = nil
 end

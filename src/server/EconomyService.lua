@@ -33,14 +33,14 @@ function EconomyService.Purchase(player: Player, itemId: any)
 end
 
 function EconomyService.AwardRound(roundId: number, survivors: {Player})
-    if not Data or awardedRounds[roundId] then return end
-    awardedRounds[roundId] = {}
+    if not Data then return end
+    local roundAwards = awardedRounds[roundId] or {}
+    awardedRounds[roundId] = roundAwards
 
     local winner = #survivors == 1
     for _, player in ipairs(survivors) do
-        local awards = awardedRounds[roundId]
-        if not awards[player.UserId] and Data.IsLoaded(player) then
-            awards[player.UserId] = true
+        if not roundAwards[player.UserId] and Data.IsLoaded(player) then
+            roundAwards[player.UserId] = true
             Data.AddCoins(player, Config.SurvivalReward)
             if winner then
                 Data.AddCoins(player, Config.WinnerReward)

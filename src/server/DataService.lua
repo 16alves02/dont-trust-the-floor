@@ -44,6 +44,35 @@ local function markDirty(player)
 end
 
 function Data.Load(player: Player)
+    local pending = pendingWrites[player.UserId]
+    if pending then
+        local persisted = false
+        for attempt = 1, 3 do
+            local ok, err = pcall(function()
+                Store:UpdateAsync("p_" .. player.UserId, function()
+                    return pending
+                end)
+            end)
+            if ok then
+                persisted = true
+                pendingWrites[player.UserId] = nil
+                break
+            end
+            warn("[Data] Pending profile recovery failed", player.UserId, attempt, err)
+            task.wait(attempt)
+        end
+
+        if not persisted then
+            if player.Parent ~= Players then return nil end
+            profiles[player] = clean(pending)
+            loadedSuccessfully[player] = true
+            dirtyVersion[player] = 1
+            player:SetAttribute("DataLoadFailed", false)
+            warn("[Data] Reusing trusted pending snapshot while retrying persistence", player.UserId)
+            return profiles[player]
+        end
+    end
+
     local ok, result
     for attempt = 1, 4 do
         ok, result = pcall(function()

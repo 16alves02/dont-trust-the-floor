@@ -416,7 +416,10 @@ local function recoverRound(err: any)
 
     for _, player in ipairs(Players:GetPlayers()) do
         task.spawn(function()
-            if not player.Character then pcall(function() player:LoadCharacter() end) end
+            local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            if not humanoid or humanoid.Health <= 0 then
+                pcall(function() player:LoadCharacter() end)
+            end
             task.wait(0.2)
             PlayerLifecycle.Teleport(player, Config.LobbyOrigin)
         end)

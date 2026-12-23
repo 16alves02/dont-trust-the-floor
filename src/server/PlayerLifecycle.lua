@@ -2,10 +2,10 @@
 local Players = game:GetService("Players")
 
 local PlayerLifecycle = {}
-local dependencies
+local dependencies: any = nil
 local characterConnections: {[Player]: RBXScriptConnection} = {}
 
-function PlayerLifecycle.Init(config)
+function PlayerLifecycle.Init(config: any)
     dependencies = config
 end
 

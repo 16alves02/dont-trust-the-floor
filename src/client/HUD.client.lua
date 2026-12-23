@@ -14,6 +14,7 @@ local Notify = remotes:WaitForChild("Notify") :: RemoteEvent
 local DataEvent = remotes:WaitForChild("Data") :: RemoteEvent
 local Buy = remotes:WaitForChild("Buy") :: RemoteEvent
 local UseEmote = remotes:WaitForChild("UseEmote") :: RemoteEvent
+local SkipStageRequest = remotes:WaitForChild("SkipStageRequest") :: RemoteEvent
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "DTF_HUD"
@@ -82,6 +83,17 @@ local shopButton = make("TextButton", "ShopButton", gui, {
     Text = "LOJA", TextColor3 = Color3.new(1,1,1), Font = Enum.Font.GothamBlack, TextScaled = true,
 })
 corner(shopButton, 11)
+
+local skipButton: TextButton? = nil
+if (Config.SkipStageProductId or 0) > 0 then
+    skipButton = make("TextButton", "SkipStageButton", gui, {
+        AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -258, 0.97, 0),
+        Size = UDim2.new(0, 112, 0, 44), BackgroundColor3 = Color3.fromRGB(205, 125, 45),
+        Text = "PULAR FASE", TextColor3 = Color3.new(1,1,1), Font = Enum.Font.GothamBlack, TextScaled = true,
+    }) :: TextButton
+    corner(skipButton, 11)
+    skipButton.Activated:Connect(function() SkipStageRequest:FireServer() end)
+end
 
 local emoteButton = make("TextButton", "EmoteButton", gui, {
     AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -138, 0.97, 0),

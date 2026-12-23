@@ -157,8 +157,8 @@ function Arena.Build(handlers: any)
     makePart("RotationApproach", Vector3.new(28, 2, 18), Vector3.new(0, baseY, 163), Color3.fromRGB(42, 48, 72))
     makePart("RotationExit", Vector3.new(28, 2, 18), Vector3.new(0, baseY, 237), Color3.fromRGB(42, 48, 72))
     addStageSign(3, "PLATAFORMAS GIRATÓRIAS", Vector3.new(0, 18, 174))
-    for index, z in ipairs({181, 207, 233}) do
-        local platform = makePart("RotatingPlatform_" .. index, Vector3.new(21, 1.5, 7), Vector3.new(0, baseY + 1, z), Color3.fromRGB(255, 190, 65), Enum.Material.Metal)
+    for index, z in ipairs({181, 198, 215, 232}) do
+        local platform = makePart("RotatingPlatform_" .. index, Vector3.new(21, 1.5, 13), Vector3.new(0, baseY + 1, z), Color3.fromRGB(255, 190, 65), Enum.Material.Metal)
         table.insert(rotatingPlatforms, {Part = platform, Angle = 0})
     end
     addPrompt("Button_RotationReverse", Vector3.new(13, baseY + 2, 207), "Inverter rotação", "CONTROLO DE ROTAÇÃO", 5, handlers, function(player)
@@ -170,7 +170,7 @@ function Arena.Build(handlers: any)
     makePart("JumpStageBase", Vector3.new(30, 2, 15), Vector3.new(0, baseY, 254), Color3.fromRGB(42, 48, 72))
     addStageSign(4, "ESCADA DE SALTOS", Vector3.new(0, 18, 263))
     for index = 1, 7 do
-        local step = makePart("JumpStep_" .. index, Vector3.new(17, 2, 7), Vector3.new((index % 2 == 0) and 5 or -5, baseY + index * 2, 270 + index * 10), Color3.fromRGB(120, 110, 255))
+        local step = makePart("JumpStep_" .. index, Vector3.new(17, 2, 7), Vector3.new((index % 2 == 0) and 5 or -5, baseY + index * 2, 270 + (index - 1) * 10), Color3.fromRGB(120, 110, 255))
         step.Material = Enum.Material.Neon
     end
     addPrompt("Button_Shockwave", Vector3.new(14, baseY + 2, 310), "Onda de choque", "AVISO DE SABOTAGEM", 5, handlers, function(player)
@@ -204,6 +204,9 @@ function Arena.Build(handlers: any)
             handlers.notifyAll("[SFX:Explosion] BOOM! Onda de choque ativada.")
         end)
     end)
+
+    -- Ligação curta entre a escada e o labirinto.
+    makePart("MazeEntry", Vector3.new(24, 2, 12), Vector3.new(0, baseY, 339), Color3.fromRGB(42, 48, 72))
 
     -- FASE 5 — labirinto com duas saídas; uma delas fica bloqueada por quatro segundos.
     makePart("MazeFloor", Vector3.new(34, 2, 92), Vector3.new(0, baseY, 391), Color3.fromRGB(42, 48, 72))

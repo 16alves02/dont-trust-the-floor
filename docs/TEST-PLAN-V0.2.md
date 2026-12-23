@@ -51,7 +51,7 @@ Executar cada evento individualmente e terminar a ronda antes de terminar o resp
 - [ ] Spam de Buy é limitado no servidor.
 - [ ] Saldo insuficiente não altera moedas nem inventário.
 - [ ] Compra válida desconta saldo uma vez e equipa o cosmético.
-- [ ] Repetir a finalização da mesma ronda não duplica moedas nem vitórias.
+- [ ] Invocar duas vezes a atribuição de recompensas para o mesmo token não duplica moedas nem vitórias.
 - [ ] Falha de GetAsync bloqueia compras e gravações.
 - [ ] Falha de UpdateAsync mantém dirty state para nova tentativa.
 - [ ] Alterar moedas enquanto um Save está em curso não perde o dirty state.

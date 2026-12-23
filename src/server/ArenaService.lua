@@ -39,6 +39,42 @@ local function playerFromHit(hit: BasePart): Player?
     return Players:GetPlayerFromCharacter(character)
 end
 
+local function addWorldLabel(part: BasePart, title: string, subtitle: string?): TextLabel
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "AccessibilityLabel"
+    gui.Adornee = part
+    gui.Size = UDim2.fromOffset(230, 62)
+    gui.StudsOffset = Vector3.new(0, 3.2, 0)
+    gui.AlwaysOnTop = true
+    gui.MaxDistance = 150
+    gui.Parent = part
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.fromScale(1, 1)
+    frame.BackgroundColor3 = Color3.fromRGB(5, 10, 20)
+    frame.BackgroundTransparency = 0.08
+    frame.Parent = gui
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.new(1, 1, 1)
+    stroke.Thickness = 2
+    stroke.Parent = frame
+
+    local label = Instance.new("TextLabel")
+    label.Name = "Label"
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1, -8, 1, -4)
+    label.Position = UDim2.fromOffset(4, 2)
+    label.Font = Enum.Font.GothamBlack
+    label.Text = subtitle and (title .. "\\n" .. subtitle) or title
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextStrokeTransparency = 0.15
+    label.TextScaled = true
+    label.TextWrapped = true
+    label.Parent = frame
+    return label
+end
+
 local function trackTouched(part: BasePart, callback: (Player) -> ())
     EventService.TrackConnection(part.Touched:Connect(function(hit)
         local player = playerFromHit(hit)
@@ -53,6 +89,14 @@ end
 local function addPrompt(name: string, position: Vector3, actionText: string, objectText: string, cooldown: number, handlers: any, callback: (Player) -> ())
     local button = makePart(name, Vector3.new(4, 2, 4), position, Color3.fromRGB(255, 65, 85), Enum.Material.Neon)
     button.CanCollide = true
+    local markerNames = {
+        Button_FakeBridge = "BOTÃO 1 • PONTE FALSA",
+        Button_LaserBoost = "BOTÃO 2 • ACELERAR LASERS",
+        Button_RotationReverse = "BOTÃO 3 • INVERTER GIRO",
+        Button_Shockwave = "BOTÃO 4 • ONDA DE CHOQUE",
+        Button_MazeLock = "BOTÃO 5 • BLOQUEAR SAÍDA",
+    }
+    addWorldLabel(button, markerNames[name] or actionText, "INTERAGE PARA ATIVAR")
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = "Activate"
     prompt.ActionText = actionText
@@ -122,6 +166,7 @@ function Arena.Build(handlers: any)
         local tile = makePart("FakeBridge_" .. index, Vector3.new(13, 1.5, 9), Vector3.new(0, baseY, 22 + (index - 1) * 10), Color3.fromRGB(70, 180, 255))
         tile:SetAttribute("BridgeTile", true)
         table.insert(fakeBridge, tile)
+        addWorldLabel(tile, "PONTE", "PLATAFORMA " .. tostring(index))
     end
     makePart("BridgeSideWalk", Vector3.new(12, 2, 12), Vector3.new(-15, baseY, 48), Color3.fromRGB(35, 45, 70))
     addPrompt("Button_FakeBridge", Vector3.new(-15, baseY + 2, 48), "Desaparecer ponte", "PONTE FALSA", 5, handlers, function(player)
@@ -140,10 +185,11 @@ function Arena.Build(handlers: any)
     makePart("LaserWallRight", Vector3.new(2, 13, 78), Vector3.new(16, baseY + 7, 112), Color3.fromRGB(45, 55, 85))
     addStageSign(2, "CORREDOR DE LASERS", Vector3.new(0, 18, 76))
     for index, z in ipairs({91, 112, 133}) do
-        local laser = makePart("MovingLaser_" .. index, Vector3.new(29, 1.2, 1.2), Vector3.new(0, baseY + 7, z), Color3.fromRGB(255, 35, 65), Enum.Material.Neon)
+        local laser = makePart("MovingLaser_" .. index, Vector3.new(29, 1.8, 1.8), Vector3.new(0, baseY + 7, z), Color3.fromRGB(255, 245, 180), Enum.Material.Neon)
         laser.CanCollide = false
         table.insert(lasers, {Part = laser, Z = z, Phase = index * 1.7})
     end
+    addWorldLabel(workspace.DTF_Course:FindFirstChild("LaserWallLeft") :: BasePart, "PERIGO • LASERS", "TOCAR NO FEIXE FAZ-TE RECUAR")
     addPrompt("Button_LaserBoost", Vector3.new(13, baseY + 2, 112), "Acelerar lasers", "SOBRECARGA", 8, handlers, function(player)
         laserBoostUntil = os.clock() + 5
         announce(handlers, player, "a Sobrecarga dos Lasers", "Alert")
@@ -157,8 +203,9 @@ function Arena.Build(handlers: any)
     makePart("RotationExit", Vector3.new(28, 2, 18), Vector3.new(0, baseY, 237), Color3.fromRGB(42, 48, 72))
     addStageSign(3, "PLATAFORMAS GIRATÓRIAS", Vector3.new(0, 18, 174))
     for index, z in ipairs({181, 198, 215, 232}) do
-        local platform = makePart("RotatingPlatform_" .. index, Vector3.new(21, 1.5, 13), Vector3.new(0, baseY + 1, z), Color3.fromRGB(255, 190, 65), Enum.Material.Metal)
+        local platform = makePart("RotatingPlatform_" .. index, Vector3.new(21, 1.5, 13), Vector3.new(0, baseY + 1, z), Color3.fromRGB(235, 235, 245), Enum.Material.Metal)
         table.insert(rotatingPlatforms, {Part = platform, Angle = 0})
+        addWorldLabel(platform, "GIRO " .. tostring(index), "PLATAFORMA MÓVEL")
     end
     addPrompt("Button_RotationReverse", Vector3.new(13, baseY + 2, 207), "Inverter rotação", "CONTROLO DE ROTAÇÃO", 5, handlers, function(player)
         rotationDirection *= -1
@@ -223,19 +270,28 @@ function Arena.Build(handlers: any)
     }) do
         makePart("MazeWall", spec[1], spec[2], wallColor, Enum.Material.Concrete)
     end
-    local leftGate = makePart("MazeExitLeft", Vector3.new(5, 10, 2), Vector3.new(-8, baseY + 5, 430), Color3.fromRGB(255, 80, 90), Enum.Material.Neon)
-    local rightGate = makePart("MazeExitRight", Vector3.new(5, 10, 2), Vector3.new(8, baseY + 5, 430), Color3.fromRGB(255, 80, 90), Enum.Material.Neon)
+    local leftGate = makePart("MazeExitLeft", Vector3.new(5, 10, 2), Vector3.new(-8, baseY + 5, 430), Color3.fromRGB(245, 245, 245), Enum.Material.Neon)
+    local rightGate = makePart("MazeExitRight", Vector3.new(5, 10, 2), Vector3.new(8, baseY + 5, 430), Color3.fromRGB(245, 245, 245), Enum.Material.Neon)
     leftGate.Transparency = 0.55
     rightGate.Transparency = 0.55
     leftGate.CanCollide = false
     rightGate.CanCollide = false
+    local leftGateLabel = addWorldLabel(leftGate, "SAÍDA A", "ABERTA")
+    local rightGateLabel = addWorldLabel(rightGate, "SAÍDA B", "ABERTA")
     addPrompt("Button_MazeLock", Vector3.new(14, baseY + 2, 395), "Trancar uma saída", "FECHO DO LABIRINTO", 8, handlers, function(player)
-        local gate = (math.random(1, 2) == 1) and leftGate or rightGate
+        local lockLeft = math.random(1, 2) == 1
+        local gate = lockLeft and leftGate or rightGate
+        local gateLabel = lockLeft and leftGateLabel or rightGateLabel
         gate.Transparency = 0.05
         gate.CanCollide = true
+        gateLabel.Text = (lockLeft and "SAÍDA A" or "SAÍDA B") .. "\\nBLOQUEADA • 4s"
         announce(handlers, player, "o Bloqueio do Labirinto", "Alert")
         EventService.Delay(4, function()
-            if gate.Parent then gate.Transparency = 0.55; gate.CanCollide = false end
+            if gate.Parent then
+                gate.Transparency = 0.55
+                gate.CanCollide = false
+                gateLabel.Text = (lockLeft and "SAÍDA A" or "SAÍDA B") .. "\\nABERTA"
+            end
         end)
     end)
 
@@ -244,6 +300,7 @@ function Arena.Build(handlers: any)
     addStageSign(6, "RETA FINAL", Vector3.new(0, 18, 452))
     checkpointPart = makePart("FinalCheckpoint", Vector3.new(26, 0.5, 5), Vector3.new(0, baseY + 1.3, 535), Color3.fromRGB(80, 255, 155), Enum.Material.Neon)
     checkpointPart.CanCollide = false
+    addWorldLabel(checkpointPart, "CHECKPOINT", "PONTO DE RECUPERAÇÃO")
     trackTouched(checkpointPart, function(player)
         if handlers.isAlive(player) then handlers.onCheckpoint(player, 1, Vector3.new(0, baseY + 5, 535)) end
     end)
@@ -251,6 +308,7 @@ function Arena.Build(handlers: any)
     finishPart = makePart("VictoryPortal", Vector3.new(24, 16, 3), Vector3.new(0, baseY + 8, 580), Color3.fromRGB(80, 255, 155), Enum.Material.Neon)
     finishPart.Transparency = 0.35
     finishPart.CanCollide = false
+    addWorldLabel(finishPart, "META", "TOCA NO PORTAL PARA TERMINAR")
     trackTouched(finishPart, function(player)
         if handlers.isAlive(player) then handlers.onFinish(player) end
     end)

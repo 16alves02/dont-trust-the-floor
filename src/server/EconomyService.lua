@@ -69,9 +69,6 @@ function EconomyService.AwardPodium(roundId: number, placements: {Player}, parti
     if not Data then return end
     local roundAwards = awardedRounds[roundId] or {}
     awardedRounds[roundId] = roundAwards
-    local finishedSet: {[number]: boolean} = {}
-    for _, player in ipairs(finishers) do finishedSet[player.UserId] = true end
-
     -- Toda a gente recebe participação; os três primeiros recebem prémios adicionais.
     for _, player in ipairs(participants) do
         if Data.IsLoaded(player) and not roundAwards[player.UserId] then

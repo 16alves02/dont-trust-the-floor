@@ -525,6 +525,10 @@ SkipStageRequest.OnServerEvent:Connect(function(player: Player)
         notify(player, "Pular Fase só pode ser usado uma vez durante uma corrida.")
         return
     end
+    if pendingSkip[player.UserId] == RoundManager.GetRoundId() then
+        notify(player, "Já tens um pedido de compra pendente.")
+        return
+    end
     pendingSkip[player.UserId] = RoundManager.GetRoundId()
     MarketplaceService:PromptProductPurchase(player, productId)
 end)

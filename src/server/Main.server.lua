@@ -418,7 +418,7 @@ local function recoverRound(err: any)
         task.spawn(function()
             if not player.Character then pcall(function() player:LoadCharacter() end) end
             task.wait(0.2)
-            teleport(player, Config.LobbyOrigin)
+            PlayerLifecycle.Teleport(player, Config.LobbyOrigin)
         end)
     end
 
@@ -447,7 +447,7 @@ local function startRound()
             participants[player] = true
             alive[player] = true
             local angle = index / math.max(#players, 1) * math.pi * 2
-            teleport(player, Config.ArenaOrigin + Vector3.new(math.cos(angle) * 15, 0, math.sin(angle) * 15))
+            PlayerLifecycle.Teleport(player, Config.ArenaOrigin + Vector3.new(math.cos(angle) * 15, 0, math.sin(angle) * 15))
         end
     end
 

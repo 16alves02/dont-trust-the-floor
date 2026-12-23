@@ -65,3 +65,14 @@ O servidor controla participantes, estado, cooldowns, botões, checkpoints, cheg
 
 ## Teste local
 Usar **Test → Clients and Servers → 4 players**. Ver o checklist em `TEST-PLAN-MVP-0.3.md`.
+
+## Acessibilidade visual e sensorial
+- A informação importante não depende apenas da cor: botões têm nomes e instruções textuais; fases, lasers, saídas, checkpoints e meta têm etiquetas de alto contraste.
+- As duas saídas do labirinto apresentam o estado por texto (`ABERTA` / `BLOQUEADA`).
+- O HUD inclui um menu de acessibilidade com alto contraste, texto maior, movimento reduzido e som ligado/desligado.
+- Alto contraste e movimento reduzido estão ativos por omissão.
+- O movimento reduzido oculta os efeitos decorativos da onda de choque e evita a animação de desaparecimento gradual das notificações; a mensagem visual e a lógica do jogo mantêm-se.
+- Não são usados flashes estroboscópicos, alternâncias rápidas de cor ou tremores de câmara. Os efeitos de jogo não devem piscar.
+- As cores são complementares à forma, ao texto e ao estado dos objetos; não são o único meio de identificar perigos ou objetivos.
+
+**Limite:** estas medidas reduzem algumas barreiras e estímulos visuais, mas não garantem ausência de risco para pessoas com epilepsia fotossensível. A experiência ainda exige testes de acessibilidade com jogadores e em vários ecrãs.

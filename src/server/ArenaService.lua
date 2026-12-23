@@ -51,7 +51,7 @@ function Arena.Build(onTrapTriggered: (Player, Vector3) -> ())
 
     for index, offset in ipairs(path) do
         local position = start + offset
-        local platform = makePart("Platform_" .. index, Vector3.new(index % 3 == 0 and 20 or 18, 2, 16), position, COLORS[((index - 1) % #COLORS) + 1])
+        local platform = makePart("Platform_" .. index, Vector3.new(index % 3 == 0 and 16 or 14, 2, 14), position, COLORS[((index - 1) % #COLORS) + 1])
         platform:SetAttribute("CourseIndex", index)
         if index == 4 or index == 8 then
             local checkpoint = makePart("Checkpoint_" .. index, Vector3.new(16, 0.35, 16), position + Vector3.new(0, 1.2, 0), Color3.fromRGB(90, 255, 160), Enum.Material.Neon)

@@ -1,73 +1,180 @@
 --!strict
-local Players=game:GetService("Players")
-local DSS=game:GetService("DataStoreService")
-local Config=require(game:GetService("ReplicatedStorage").Shared.Config)
-local Store=DSS:GetDataStore(Config.DataStoreName)
-local Data={}
-local profiles={}
-local dirty={}
-local loadedSuccessfully={}
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+local Store = DataStoreService:GetDataStore(Config.DataStoreName)
+local Data = {}
+
+local profiles = {}
+local dirtyVersion = {}
+local loadedSuccessfully = {}
+local saving = {}
+
 local function clean(raw)
-    local p={Coins=0,Wins=0,Owned={},Equipped=""}
-    if type(raw)=="table" then
-        p.Coins=math.max(0,math.floor(tonumber(raw.Coins) or 0))
-        p.Wins=math.max(0,math.floor(tonumber(raw.Wins) or 0))
-        if type(raw.Owned)=="table" then for id,v in pairs(raw.Owned) do if type(id)=="string" and v==true then p.Owned[id]=true end end end
-        p.Equipped=type(raw.Equipped)=="string" and raw.Equipped or ""
+    local profile = { Coins = 0, Wins = 0, Owned = {}, Equipped = "" }
+    if type(raw) == "table" then
+        profile.Coins = math.max(0, math.floor(tonumber(raw.Coins) or 0))
+        profile.Wins = math.max(0, math.floor(tonumber(raw.Wins) or 0))
+        if type(raw.Owned) == "table" then
+            for id, owned in pairs(raw.Owned) do
+                if type(id) == "string" and owned == true then profile.Owned[id] = true end
+            end
+        end
+        profile.Equipped = type(raw.Equipped) == "string" and raw.Equipped or ""
     end
-    return p
+    return profile
 end
-function Data.Load(player)
-    local ok,result
-    for attempt=1,4 do
-        ok,result=pcall(function() return Store:GetAsync("p_"..player.UserId) end)
+
+local function markDirty(player)
+    dirtyVersion[player] = (dirtyVersion[player] or 0) + 1
+end
+
+function Data.Load(player: Player)
+    local ok, result
+    for attempt = 1, 4 do
+        ok, result = pcall(function()
+            return Store:GetAsync("p_" .. player.UserId)
+        end)
         if ok then break end
-        task.wait(attempt*1.5)
+        if player.Parent ~= Players then return nil end
+        task.wait(attempt * 1.5)
     end
-    profiles[player]=ok and clean(result) or clean(nil)
-    loadedSuccessfully[player]=ok
-    if not ok then player:SetAttribute("DataLoadFailed",true); warn("[Data] Load failed; writes disabled to prevent overwriting existing data",player.UserId,result) end
+
+    if player.Parent ~= Players then return nil end
+
+    profiles[player] = ok and clean(result) or clean(nil)
+    loadedSuccessfully[player] = ok == true
+    dirtyVersion[player] = 0
+
+    if not ok then
+        player:SetAttribute("DataLoadFailed", true)
+        warn("[Data] Load failed; writes disabled to prevent overwriting existing data", player.UserId, result)
+    else
+        player:SetAttribute("DataLoadFailed", false)
+    end
     return profiles[player]
 end
-function Data.Get(player) return profiles[player] end
-function Data.Public(player)
-    local p=profiles[player]
-    if not p then return nil end
-    return {Coins=p.Coins,Wins=p.Wins,Owned=p.Owned,Equipped=p.Equipped,Shop=Config.Shop}
+
+function Data.Get(player: Player)
+    return profiles[player]
 end
-function Data.AddCoins(player,amount)
-    local p=profiles[player]; if not p then return end
-    p.Coins=math.max(0,p.Coins+math.floor(amount)); dirty[player]=true
+
+function Data.IsLoaded(player: Player): boolean
+    return profiles[player] ~= nil and loadedSuccessfully[player] == true
 end
-function Data.AddWin(player)
-    local p=profiles[player]; if not p then return end
-    p.Wins+=1; dirty[player]=true
+
+function Data.Public(player: Player)
+    local profile = profiles[player]
+    if not profile then return nil end
+
+    local ownedCopy = {}
+    for id, value in pairs(profile.Owned) do
+        if value == true then ownedCopy[id] = true end
+    end
+
+    return {
+        Coins = profile.Coins,
+        Wins = profile.Wins,
+        Owned = ownedCopy,
+        Equipped = profile.Equipped,
+        Shop = Config.Shop,
+    }
 end
-function Data.Buy(player,id)
-    local p=profiles[player]; if not p then return false,"Dados indisponíveis." end
+
+function Data.AddCoins(player: Player, amount: number)
+    local profile = profiles[player]
+    if not profile or not loadedSuccessfully[player] then return false end
+    if type(amount) ~= "number" or amount ~= amount or amount == math.huge or amount == -math.huge then return false end
+
+    profile.Coins = math.max(0, profile.Coins + math.floor(amount))
+    markDirty(player)
+    return true
+end
+
+function Data.AddWin(player: Player)
+    local profile = profiles[player]
+    if not profile or not loadedSuccessfully[player] then return false end
+    profile.Wins += 1
+    markDirty(player)
+    return true
+end
+
+function Data.Buy(player: Player, id: string)
+    local profile = profiles[player]
+    if not profile or not loadedSuccessfully[player] then return false, "Dados indisponíveis." end
+
     local item
-    for _,candidate in ipairs(Config.Shop) do if candidate.Id==id then item=candidate break end end
-    if not item then return false,"Item inválido." end
-    if p.Owned[id] then p.Equipped=id
+    for _, candidate in ipairs(Config.Shop) do
+        if candidate.Id == id then item = candidate break end
+    end
+    if not item then return false, "Item inválido." end
+
+    if profile.Owned[id] then
+        profile.Equipped = id
     else
-        if p.Coins<item.Price then return false,"Moedas insuficientes." end
-        p.Coins-=item.Price; p.Owned[id]=true; p.Equipped=id
+        if profile.Coins < item.Price then return false, "Moedas insuficientes." end
+        profile.Coins -= item.Price
+        profile.Owned[id] = true
+        profile.Equipped = id
     end
-    dirty[player]=true
-    return true,item.Name
+
+    markDirty(player)
+    return true, item.Name
 end
-function Data.Save(player)
-    local p=profiles[player]; if not p or not dirty[player] then return true end
-    if not loadedSuccessfully[player] then warn("[Data] Save blocked because load did not succeed",player.UserId); return false end
-    local snapshot=clean(p)
-    for attempt=1,5 do
-        local ok,err=pcall(function()
-            Store:UpdateAsync("p_"..player.UserId,function() return snapshot end)
+
+function Data.Save(player: Player): boolean
+    local profile = profiles[player]
+    if not profile or not dirtyVersion[player] or dirtyVersion[player] == 0 then return true end
+    if not loadedSuccessfully[player] then
+        warn("[Data] Save blocked because load did not succeed", player.UserId)
+        return false
+    end
+    if saving[player] then return false end
+
+    saving[player] = true
+    local version = dirtyVersion[player]
+    local snapshot = clean(profile)
+    local success = false
+    local lastError = nil
+
+    for attempt = 1, 5 do
+        local ok, err = pcall(function()
+            Store:UpdateAsync("p_" .. player.UserId, function()
+                return snapshot
+            end)
         end)
-        if ok then dirty[player]=nil; return true end
-        warn("[Data] Save failed",player.UserId,attempt,err); task.wait(math.min(attempt*2,10))
+        if ok then
+            success = true
+            break
+        end
+
+        lastError = err
+        warn("[Data] Save failed", player.UserId, attempt, err)
+        task.wait(math.min(attempt * 2, 10))
+        if player.Parent ~= Players and attempt == 5 then break end
     end
-    return false
+
+    if success and dirtyVersion[player] == version then
+        dirtyVersion[player] = 0
+    end
+    saving[player] = nil
+
+    if not success then
+        warn("[Data] Save exhausted retries; dirty profile retained in memory", player.UserId, lastError)
+    end
+    return success
 end
-function Data.Release(player) Data.Save(player); profiles[player]=nil; dirty[player]=nil; loadedSuccessfully[player]=nil end
+
+function Data.Release(player: Player)
+    local saved = Data.Save(player)
+    if not saved and dirtyVersion[player] and dirtyVersion[player] > 0 then
+        warn("[Data] Player left with unsaved changes; session locking/pending-write recovery is still required", player.UserId)
+    end
+    profiles[player] = nil
+    dirtyVersion[player] = nil
+    loadedSuccessfully[player] = nil
+    saving[player] = nil
+end
+
 return Data

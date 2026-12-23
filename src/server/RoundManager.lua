@@ -1,7 +1,7 @@
 --!strict
 local RoundManager = {}
 
-local ALLOWED = {
+local ALLOWED: {[string]: {[string]: boolean}} = {
     Waiting = { Intermission = true },
     Intermission = { Waiting = true, Countdown = true },
     Countdown = { Active = true, Cleanup = true },
@@ -10,7 +10,7 @@ local ALLOWED = {
     Cleanup = { Waiting = true },
 }
 
-local state = "Waiting"
+local state: string = "Waiting"
 local roundId = 0
 local stateChangedAt = os.clock()
 

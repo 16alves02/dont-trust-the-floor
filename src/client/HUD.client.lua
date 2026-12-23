@@ -42,7 +42,7 @@ local top = make("Frame", "Top", gui, {
     BackgroundTransparency = 0.04,
 })
 corner(top, 14)
-make("UIStroke", "Stroke", top, {Color = Color3.fromRGB(255, 75, 95), Thickness = 2})
+local topStroke = make("UIStroke", "Stroke", top, {Color = Color3.fromRGB(255, 75, 95), Thickness = 2}) :: UIStroke
 make("TextLabel", "Title", top, {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(0.76, -10, 0, 27),
     Font = Enum.Font.GothamBlack, Text = "DON'T TRUST YOUR FRIEND", TextColor3 = Color3.new(1,1,1),
@@ -151,12 +151,6 @@ local settingLabels = {
     reduceMotion = "MOVIMENTO REDUZIDO",
     soundEnabled = "EFEITOS SONOROS",
 }
-local settingDescriptions = {
-    highContrast = "Contornos e texto com contraste reforçado",
-    largeText = "Aumenta o texto da interface",
-    reduceMotion = "Reduz animações da interface",
-    soundEnabled = "Alertas sonoros acompanhados por avisos visuais",
-}
 
 local function refreshAccessibility()
     for key, button in pairs(settingButtons) do
@@ -168,10 +162,19 @@ local function refreshAccessibility()
 
     local strong = settings.highContrast
     top.BackgroundColor3 = strong and Color3.fromRGB(5, 10, 20) or Color3.fromRGB(18, 22, 38)
+    topStroke.Color = strong and Color3.new(1,1,1) or Color3.fromRGB(255, 75, 95)
     stats.BackgroundColor3 = strong and Color3.fromRGB(5, 10, 20) or Color3.fromRGB(18, 22, 38)
     phase.TextColor3 = strong and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(255, 115, 125)
     timer.TextColor3 = strong and Color3.fromRGB(255, 240, 120) or Color3.fromRGB(255, 220, 90)
     notice.TextColor3 = Color3.new(1,1,1)
+
+    -- O modo de movimento reduzido oculta apenas VFX decorativos da onda;
+    -- o aviso textual e o resultado físico continuam ativos.
+    for _, effect in ipairs(workspace:GetDescendants()) do
+        if effect:IsA("BasePart") and (effect.Name == "ShockwaveWarning" or effect.Name == "ShockwaveBlast") then
+            effect.LocalTransparencyModifier = settings.reduceMotion and 1 or 0
+        end
+    end
 
     phase.TextScaled = not settings.largeText
     phase.TextSize = settings.largeText and 21 or 17
@@ -211,6 +214,11 @@ accessibilityClose.Activated:Connect(function()
     accessibilityPanel.Visible = false
 end)
 refreshAccessibility()
+workspace.DescendantAdded:Connect(function(effect)
+    if effect:IsA("BasePart") and (effect.Name == "ShockwaveWarning" or effect.Name == "ShockwaveBlast") then
+        effect.LocalTransparencyModifier = settings.reduceMotion and 1 or 0
+    end
+end)
 
 local shop = make("Frame", "Shop", gui, {
     AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),

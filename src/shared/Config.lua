@@ -1,6 +1,8 @@
 --!strict
 return table.freeze({
     DataStoreName = "DontTrustTheFloor_v2",
+    VIPGamePassId = 0,
+    SkipStageProductId = 0,
     MinPlayers = 4,
     MaxPlayers = 8,
     Intermission = 10,

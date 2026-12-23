@@ -3,6 +3,8 @@ local Config=require(game:GetService("ReplicatedStorage").Shared.Config)
 local Arena={}
 local folder=nil
 local tiles={}
+local pendingDrops={}
+local activeTweens={}
 function Arena.Build()
     Arena.Destroy()
     folder=Instance.new("Folder"); folder.Name="DTF_Arena"; folder.Parent=workspace
@@ -32,12 +34,41 @@ function Arena.Safe(tile)
 end
 function Arena.Drop(tile)
     if not tile.Parent or tile:GetAttribute("Dropping") then return end
-    tile:SetAttribute("Dropping",true); Arena.Danger(tile)
-    task.delay(1,function()
+    tile:SetAttribute("Dropping",true)
+    Arena.Danger(tile)
+
+    local thread
+    thread=task.delay(1,function()
+        pendingDrops[thread]=nil
         if not tile.Parent then return end
-        local tw=game:GetService("TweenService"):Create(tile,TweenInfo.new(.5),{Position=tile.Position-Vector3.new(0,25,0),Transparency=1})
-        tw:Play(); tw.Completed:Wait(); if tile.Parent then tile.CanCollide=false end
+
+        local tween=game:GetService("TweenService"):Create(
+            tile,
+            TweenInfo.new(.5),
+            {Position=tile.Position-Vector3.new(0,25,0),Transparency=1}
+        )
+        activeTweens[tile]=tween
+        tween:Play()
+        tween.Completed:Wait()
+
+        if activeTweens[tile]==tween then activeTweens[tile]=nil end
+        if tile.Parent then tile.CanCollide=false end
     end)
+    pendingDrops[thread]=true
 end
-function Arena.Destroy() if folder then folder:Destroy() end; folder=nil; table.clear(tiles) end
+function Arena.Destroy()
+    for thread in pairs(pendingDrops) do
+        pcall(task.cancel,thread)
+    end
+    table.clear(pendingDrops)
+
+    for tile,tween in pairs(activeTweens) do
+        pcall(function() tween:Cancel() end)
+        activeTweens[tile]=nil
+    end
+
+    if folder then folder:Destroy() end
+    folder=nil
+    table.clear(tiles)
+end
 return Arena

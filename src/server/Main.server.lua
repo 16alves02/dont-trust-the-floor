@@ -138,7 +138,7 @@ local function applyCosmetic(player: Player)
     if not item and not isVip then return end
 
     local root = character:FindFirstChild("HumanoidRootPart")
-    if item.Type == "Trail" and root then
+    if item and item.Type == "Trail" and root then
         local a = Instance.new("Attachment")
         a.Position = Vector3.new(0, 0.8, 0)
         a:SetAttribute("DTFCosmetic", true)
@@ -161,7 +161,7 @@ local function applyCosmetic(player: Player)
         highlight.OutlineColor = item.Color
         highlight.FillTransparency = 0.72
         highlight.Parent = character
-    elseif item and item.Type == "Title" then
+    elseif (item and item.Type == "Title") or isVip then
         local head = character:FindFirstChild("Head")
         if head then
             local gui = Instance.new("BillboardGui")
@@ -173,8 +173,8 @@ local function applyCosmetic(player: Player)
             local label = Instance.new("TextLabel")
             label.BackgroundTransparency = 1
             label.Size = UDim2.fromScale(1, 1)
-            label.Text = item.Name
-            label.TextColor3 = item.Color
+            label.Text = item and item.Type == "Title" and item.Name or "✦ VIP ✦"
+            label.TextColor3 = item and item.Type == "Title" and item.Color or Color3.fromRGB(255, 205, 55)
             label.TextStrokeTransparency = 0.2
             label.Font = Enum.Font.GothamBlack
             label.TextScaled = true

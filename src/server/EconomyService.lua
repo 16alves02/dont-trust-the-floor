@@ -65,35 +65,42 @@ function EconomyService.UseEmote(player: Player): boolean
     return true
 end
 
-function EconomyService.AwardPodium(roundId: number, placements: {Player}, participants: {Player})
+function EconomyService.AwardPodium(roundId: number, placements: {Player}, participants: {Player}, finishers: {Player})
     if not Data then return end
     local roundAwards = awardedRounds[roundId] or {}
     awardedRounds[roundId] = roundAwards
+    local finishedSet: {[number]: boolean} = {}
+    for _, player in ipairs(finishers) do finishedSet[player.UserId] = true end
 
-    for place, player in ipairs(placements) do
-        if place > 3 then
-            if Data.IsLoaded(player) and not roundAwards[player.UserId] then
-                roundAwards[player.UserId] = true
-                Data.AddCoins(player, Config.FinishReward)
-            end
-        elseif Data.IsLoaded(player) and not roundAwards[player.UserId] then
+    -- Toda a gente recebe participação; os três primeiros recebem prémios adicionais.
+    for _, player in ipairs(participants) do
+        if Data.IsLoaded(player) and not roundAwards[player.UserId] then
             roundAwards[player.UserId] = true
+            Data.AddCoins(player, Config.ParticipationReward)
+        end
+    end
+
+    for place = 1, math.min(3, #placements) do
+        local player = placements[place]
+        if Data.IsLoaded(player) then
             Data.AddCoins(player, Config.PodiumRewards[place])
             if place == 1 then Data.AddWin(player) end
-            callbacks.notify(player, place == 1 and "1.º LUGAR! +100 moedas e uma vitória!" or (tostring(place) .. ".º LUGAR! +" .. tostring(Config.PodiumRewards[place]) .. " moedas."))
+            callbacks.notify(player, place == 1
+                and ("1.º LUGAR! +" .. tostring(Config.PodiumRewards[place]) .. " moedas de pódio e uma vitória!")
+                or (tostring(place) .. ".º LUGAR! +" .. tostring(Config.PodiumRewards[place]) .. " moedas de pódio."))
         end
-        callbacks.sync(player)
-        task.spawn(Data.Save, player)
+    end
+
+    for _, player in ipairs(finishers) do
+        if Data.IsLoaded(player) and not (placements[1] == player or placements[2] == player or placements[3] == player) then
+            Data.AddCoins(player, Config.FinishReward)
+            callbacks.notify(player, "Terminaste a corrida! +" .. tostring(Config.FinishReward) .. " moedas.")
+        end
     end
 
     for _, player in ipairs(participants) do
-        if not roundAwards[player.UserId] and Data.IsLoaded(player) then
-            roundAwards[player.UserId] = true
-            Data.AddCoins(player, Config.ParticipationReward)
-            callbacks.notify(player, "Corrida terminada: +" .. tostring(Config.ParticipationReward) .. " moedas de participação.")
-            callbacks.sync(player)
-            task.spawn(Data.Save, player)
-        end
+        callbacks.sync(player)
+        task.spawn(Data.Save, player)
     end
 end
 

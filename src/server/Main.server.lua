@@ -67,7 +67,7 @@ local function eventRandom()
             return "CHÃO VERMELHO — evita as plataformas vermelhas!"
         end,
         function()
-            for _,t in ipairs(tiles) do if math.random()<.2 then Arena.Drop(t) end end
+            for _,t in ipairs(tiles) do if math.random()<.2 then markDanger(t); Arena.Drop(t) end end
             return "PLATAFORMAS A CAIR — mantém-te em movimento!"
         end,
         function()
@@ -78,9 +78,11 @@ local function eventRandom()
         end,
         function()
             local affected={}
-            for _,t in ipairs(tiles) do if not t:GetAttribute("Dropping") then markDanger(t,Color3.fromRGB(155,65,255)); table.insert(affected,t) end end
-            task.delay(4,function() for _,t in ipairs(affected) do Arena.Safe(t) end end)
-            return "CHÃO TÓXICO — salta durante quatro segundos!"
+            task.delay(1.5,function()
+                for _,t in ipairs(tiles) do if not t:GetAttribute("Dropping") then markDanger(t,Color3.fromRGB(155,65,255)); table.insert(affected,t) end end
+                task.delay(4,function() for _,t in ipairs(affected) do Arena.Safe(t) end end)
+            end)
+            return "CHÃO TÓXICO — prepara-te para saltar!"
         end,
         function()
             for _,p in ipairs(alivePlayers()) do local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=25 end end
@@ -88,7 +90,13 @@ local function eventRandom()
             return "PISO TURBO — velocidade aumentada!"
         end,
         function()
-            for _,t in ipairs(tiles) do local safe=math.random()<.38; if safe then t.Color=Color3.fromRGB(50,145,255); t:SetAttribute("Danger",false) else markDanger(t) end end
+            local unsafe={}
+            for _,t in ipairs(tiles) do
+                local safe=math.random()<.38
+                if safe then t.Color=Color3.fromRGB(50,145,255); t:SetAttribute("Danger",false)
+                else t.Color=Color3.fromRGB(255,125,65); table.insert(unsafe,t) end
+            end
+            task.delay(1.5,function() for _,t in ipairs(unsafe) do markDanger(t) end end)
             return "SÓ AZUL É SEGURO — encontra uma plataforma azul!"
         end,
         function()
@@ -97,7 +105,7 @@ local function eventRandom()
             return "GRAVIDADE BAIXA — salta mais alto!"
         end,
         function()
-            for _,t in ipairs(tiles) do if math.random()<.5 then Arena.Drop(t) end end
+            for _,t in ipairs(tiles) do if math.random()<.5 then markDanger(t); Arena.Drop(t) end end
             return "MEIO MAPA — metade das plataformas vai cair!"
         end,
         function()

@@ -137,11 +137,12 @@ local accessibilityClose = make("TextButton", "AccessibilityClose", accessibilit
 })
 corner(accessibilityClose, 8)
 
+local defaults = Config.AccessibilityDefaults or {}
 local settings = {
-    highContrast = true,
-    largeText = false,
-    reduceMotion = true,
-    soundEnabled = true,
+    highContrast = defaults.HighContrast ~= false,
+    largeText = defaults.LargeText == true,
+    reduceMotion = defaults.ReduceMotion ~= false,
+    soundEnabled = defaults.SoundEnabled ~= false,
 }
 
 local settingButtons: {[string]: TextButton} = {}

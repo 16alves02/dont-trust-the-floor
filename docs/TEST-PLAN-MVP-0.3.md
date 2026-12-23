@@ -52,3 +52,18 @@ O código ainda precisa de validação local. Assinalar cada ponto apenas depois
 - [ ] Testar DataStore em servidor de teste publicado, com API Services ativado e experiência privada.
 - [ ] Implementar session locking antes de escalar DataStore para produção.
 - [ ] Não publicar enquanto existirem falhas críticas.
+
+## Acessibilidade e conforto visual
+- [ ] Completar a corrida sem depender de distinguir vermelho/verde.
+- [ ] Identificar todos os botões através do nome e da ação apresentados.
+- [ ] Identificar lasers pela sinalização textual e forma, mesmo em escala de cinzentos.
+- [ ] Distinguir as saídas A/B pelo texto ABERTA/BLOQUEADA.
+- [ ] Localizar CHECKPOINT e META pelas etiquetas, sem usar a cor.
+- [ ] Ativar/desativar Alto Contraste e confirmar contornos e texto legíveis.
+- [ ] Ativar Texto Maior e confirmar que os elementos não ficam cortados.
+- [ ] Ativar Movimento Reduzido e confirmar que os VFX decorativos da onda ficam ocultos e as notificações permanecem legíveis.
+- [ ] Desligar Efeitos Sonoros e confirmar que todas as instruções continuam visíveis.
+- [ ] Testar com filtros do Windows para deuteranopia, protanopia e tritanopia, sem depender deles para compreender o jogo.
+- [ ] Testar em escala de cinzentos e com brilho de ecrã reduzido.
+- [ ] Confirmar que não existem flashes estroboscópicos, piscar repetitivo ou tremores de câmara.
+- [ ] Validar em PC, mobile e gamepad.

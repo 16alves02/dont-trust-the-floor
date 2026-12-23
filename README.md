@@ -17,6 +17,7 @@ Jogo Roblox multiplayer de sobrevivência caótica, escrito em Luau e organizado
 - `src/server/ArenaService.lua`: geração, estado e destruição da arena.
 - `src/client/HUD.client.lua`: interface.
 - `docs/ARCHITECTURE-V0.2.md`: estados, contratos internos e invariantes.
+- `docs/TEST-PLAN-V0.2.md`: plano de validação manual no Roblox Studio.
 - `default.project.json`: mapeamento Rojo.
 
 ## Fundação V0.2
@@ -27,7 +28,7 @@ Os nomes e payloads dos RemoteEvents existentes mantêm-se: `State`, `Notify`, `
 
 ## Segurança e persistência
 
-O cliente não define saldo, preço, vitória ou eliminação. O servidor valida o item, saldo e frequência de compras. O DataStore usa `UpdateAsync`, retries limitados, sanitização por catálogo e bloqueia gravações quando o carregamento falha. A versão dirty impede que uma gravação bem-sucedida apague alterações locais feitas enquanto o pedido estava em curso.
+O cliente não define saldo, preço, vitória ou eliminação. O servidor valida o item, saldo e frequência de compras. O DataStore usa `UpdateAsync`, retries limitados, sanitização por catálogo e bloqueia gravações quando o carregamento falha. A versão dirty impede que uma gravação bem-sucedida apague alterações locais feitas enquanto o pedido estava em curso. Se um jogador sair após falhas de gravação, o snapshot fica em memória para novas tentativas e é recuperado antes de carregar uma nova sessão no mesmo servidor.
 
 **Limitação importante:** `UpdateAsync` não substitui session locking. Duas sessões simultâneas do mesmo utilizador ainda podem sobrescrever progresso. A recuperação de gravações após saída do jogador também necessita de testes e estratégia de produção. Não lançar com tráfego significativo antes de implementar locking e recuperação de sessão.
 

@@ -1,81 +1,54 @@
-# Identidade, página e monetização — DON'T TRUST YOUR FRIEND
-
-> Estado: proposta de produto. Nada nesta página representa compras já implementadas.
+# Página do jogo e monetização — DON'T TRUST YOUR FRIEND
 
 ## Identidade
+- Nome: DON'T TRUST YOUR FRIEND
+- Género: Competitive Multiplayer Obby / Party
+- Promessa: atravessa seis fases, ativa sabotagens e chega primeiro ao portal.
+- Tagline: *Trust no one. Reach the finish.*
+- Público: partidas rápidas com 4–8 jogadores.
 
-- **Nome de trabalho:** DON'T TRUST YOUR FRIEND
-- **Género:** Multiplayer Obby / Competitive Party
-- **Promessa:** corre até à meta, mas não confies nos jogadores que podem ativar armadilhas pelo caminho.
-- **Tagline:** *Trust no one. Reach the finish.*
-- **Público-alvo:** jogadores Roblox que procuram partidas rápidas com amigos ou outros jogadores.
-- **Tom:** divertido, caótico e competitivo; nunca punitivo ao ponto de tornar a partida injusta.
+## Descrição provisória
+```text
+DON'T TRUST YOUR FRIEND
 
-## Ícone 512 × 512
+Seis fases. Quatro a oito jogadores. Só um chega primeiro!
 
-### Direção principal — A traição na ponte
+Corre pela ponte falsa, escapa aos lasers, atravessa plataformas giratórias e sobrevive às sabotagens dos teus amigos. Fecha uma saída, acelera os lasers ou manda uma onda de choque. Depois, corre para o portal antes que o tempo acabe.
 
-Dois avatares blocky originais, sem copiar personagens ou marcas de terceiros. Um carrega num botão vermelho luminoso; o outro perde o equilíbrio numa ponte colorida que desaparece. Fundo azul-céu, vermelho e amarelo em contraste. Enquadramento aproximado, expressões legíveis em tamanho pequeno, sem texto e sem detalhes periféricos.
+🏁 Corridas competitivas de 3 minutos.
+💥 Seis fases com botões de sabotagem.
+🚩 Checkpoint na reta final.
+🏆 Pódio, vitórias e moedas.
+🎨 Desbloqueia rastos, títulos e emotes.
 
-**Prompt de produção:**
+Confias nos teus amigos? Má ideia.
+```
 
+A descrição só deve ser publicada depois de validar a experiência completa e os controlos em PC, mobile e gamepad.
+
+## Direção do ícone 512 × 512
+Dois avatares blocky originais numa ponte suspensa. Um carrega num botão vermelho luminoso; o outro perde o equilíbrio enquanto um ladrilho desaparece. Fundo azul-céu, vermelho e amarelo em contraste. Enquadramento aproximado, silhuetas fortes, expressões legíveis em miniatura. Sem texto, logótipos ou marcas de terceiros.
+
+### Prompt
 ```text
 Square 1:1 Roblox-inspired 3D game icon, two original blocky toy-like avatars on a colorful floating obstacle bridge high above soft clouds. In the foreground, a mischievous avatar presses a large glowing red sabotage button with a cheeky grin. Behind them, a surprised rival avatar slips as one bridge tile disappears. Bright sky-blue background, vivid red and warm yellow accents, glossy plastic materials, expressive readable faces, strong silhouette, close dynamic composition, crisp studio lighting, polished family-friendly multiplayer game artwork, designed to remain readable at 512x512 and as a tiny mobile thumbnail. No words, no logos, no watermark, no clutter.
 ```
 
-### Direção alternativa — Corrida e caos
+## Loja de moedas — implementada no código
+- Rasto Azul — 150 moedas.
+- Rasto Rosa — 250 moedas.
+- Aura Dourada — 500 moedas.
+- Título PRO — 350 moedas.
+- Riso Troll — 180 moedas.
+- Aceno Provocador — 220 moedas.
 
-```text
-Square 1:1 Roblox-inspired 3D game icon, one original blocky toy-like avatar sprinting across a colorful floating obstacle course while a giant cartoon hammer swings behind and a red trap pulse expands in the distance. Bright cyan, orange and lime platforms against a clean blue sky, expressive surprised face, dynamic diagonal composition, glossy toy materials, crisp lighting, strong silhouette, polished family-friendly multiplayer game artwork, readable at tiny mobile size. No words, no logos, no watermark, no clutter.
-```
+Os itens são cosméticos. Não dão velocidade, salto, imunidade ou vantagem de percurso.
 
-## Descrição provisória da página
+## Compras opcionais — preparadas, desativadas
+- **VIPGamePassId = 0:** slot de configuração e verificação de posse. O VIP apenas atribui etiqueta dourada; não altera a jogabilidade.
+- **SkipStageProductId = 0:** slot de configuração, pedido de compra e tratamento de recibo com limite de uma utilização por ronda. Está desativado por omissão.
 
-```text
-DON'T TRUST YOUR FRIEND
+A compra Pular Fase cria uma vantagem competitiva e entra em tensão com o princípio de não pay-to-win. Não configurar nem ativar sem decidir primeiro se o produto deve ser removido ou se a corrida deixa de contar para o pódio de quem o usa.
 
-Corre, salta e chega primeiro à meta. Mas olha por cima do ombro: há consolas de sabotagem pelo percurso e os outros jogadores podem usá-las contra ti.
-
-🏁 Sê o primeiro a chegar ao fim.
-💥 Ativa armadilhas e desvia-te das ondas de choque.
-🚩 Passa pelos checkpoints e recupera a liderança.
-🎨 Desbloqueia cosméticos e personaliza o teu avatar.
-
-Consegues chegar ao fim sem perder a confiança nos teus amigos?
-```
-
-A descrição só deve ser publicada quando as funcionalidades correspondentes estiverem testadas e disponíveis.
-
-## Monetização — princípios
-
-A monetização fica deliberadamente fora do primeiro MVP. Primeiro é necessário provar que o percurso é divertido, que a sabotagem é compreensível e que os jogadores querem repetir partidas.
-
-Princípios obrigatórios:
-- Não vender imunidade total às armadilhas.
-- Não vender velocidade ou saltos que decidam injustamente a classificação.
-- Não bloquear a mecânica central atrás de compras.
-- Não usar pop-ups de compra após mortes repetidas.
-- Mostrar claramente o preço e o efeito antes de qualquer compra.
-- Testar equilíbrio e retenção antes de ativar compras.
-
-## Ideias futuras — não implementadas
-
-| Produto | Proposta | Estado |
-|---|---|---|
-| VIP cosmético | Tag VIP, animação de vitória e área social | Por avaliar |
-| Pack de efeitos | Rastros, auras e efeitos de chegada | Parcialmente suportado pela loja de moedas; passe pago não implementado |
-| Luva de empurrão | Ferramenta de sabotagem com cooldown e contrajogo | Não implementada |
-| Pular corrida | Recompensa alternativa, sem atribuir vitória | Não recomendado para o MVP |
-| Caos do servidor | Evento global com aviso e possibilidade de esquiva | Não implementado |
-| Escudo anti-troll | Imunidade total contra jogadores | Rejeitado: contradiz a mecânica principal |
-
-Developer Products, Game Passes, preços em Robux, IDs de produto e tratamento de recibos não estão configurados. Não anunciar nem vender estes produtos antes da implementação segura e dos testes.
-
-## Critérios antes de publicar a página
-
-- [ ] O ícone final representa a mecânica real.
-- [ ] A descrição corresponde às funcionalidades existentes.
-- [ ] O percurso está validado em telemóvel e PC.
-- [ ] A sabotagem tem aviso, cooldown e limites claros.
-- [ ] A loja não cria vantagens competitivas injustas.
-- [ ] O jogo foi testado com 2, 4 e 8 jogadores.
+## Monetização não ativada
+Não existem IDs reais de produtos configurados, compras pagas ativas, preços em Robux definidos ou validação de recibos em ambiente de produção. Não anunciar estes produtos como disponíveis.

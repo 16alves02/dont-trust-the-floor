@@ -34,3 +34,11 @@
 - [ ] Ícone, thumbnails, descrição e página da experiência.
 - [ ] Revisão de acessibilidade, segurança e moderação.
 - [ ] Publicação apenas após aprovação explícita.
+
+## Acessibilidade contínua
+- [x] Etiquetas de texto em botões, lasers, saídas, checkpoints e meta.
+- [x] Opções de alto contraste, texto maior, movimento reduzido e som.
+- [x] Movimento reduzido oculta VFX decorativos da onda de choque.
+- [ ] Testes com pessoas com diferentes tipos de daltonismo e sensibilidade visual.
+- [ ] Validar legibilidade em ecrãs pequenos, escala de cinzentos e brilho baixo.
+- [ ] Rever todos os efeitos novos para excluir flashes e padrões repetitivos.

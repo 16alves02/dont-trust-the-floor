@@ -104,6 +104,114 @@ local emoteButton = make("TextButton", "EmoteButton", gui, {
 corner(emoteButton, 11)
 emoteButton.Activated:Connect(function() UseEmote:FireServer() end)
 
+local accessibilityButton = make("TextButton", "AccessibilityButton", gui, {
+    AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.98, 0, 0, 136),
+    Size = UDim2.new(0, 148, 0, 36), BackgroundColor3 = Color3.fromRGB(20, 30, 48),
+    Text = "ACESSIBILIDADE", TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBlack, TextScaled = true,
+})
+corner(accessibilityButton, 9)
+
+local accessibilityPanel = make("Frame", "AccessibilityPanel", gui, {
+    AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.new(0.88, 0, 0, 320), BackgroundColor3 = Color3.fromRGB(12, 18, 30),
+    Visible = false, ZIndex = 30,
+})
+corner(accessibilityPanel, 16)
+make("UISizeConstraint", "AccessibilityConstraints", accessibilityPanel, {
+    MinSize = Vector2.new(290, 300), MaxSize = Vector2.new(460, 340),
+})
+make("UIStroke", "AccessibilityStroke", accessibilityPanel, {
+    Color = Color3.fromRGB(255,255,255), Thickness = 2,
+})
+make("TextLabel", "AccessibilityHeading", accessibilityPanel, {
+    BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 10),
+    Size = UDim2.new(1, -70, 0, 36), ZIndex = 31,
+    Text = "ACESSIBILIDADE", TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBlack, TextSize = 23, TextXAlignment = Enum.TextXAlignment.Left,
+})
+local accessibilityClose = make("TextButton", "AccessibilityClose", accessibilityPanel, {
+    Position = UDim2.new(1, -48, 0, 10), Size = UDim2.fromOffset(36, 34),
+    ZIndex = 31, Text = "X", TextColor3 = Color3.new(1,1,1),
+    BackgroundColor3 = Color3.fromRGB(50, 60, 78), Font = Enum.Font.GothamBlack, TextSize = 20,
+})
+corner(accessibilityClose, 8)
+
+local settings = {
+    highContrast = true,
+    largeText = false,
+    reduceMotion = true,
+    soundEnabled = true,
+}
+
+local settingButtons: {[string]: TextButton} = {}
+local settingLabels = {
+    highContrast = "ALTO CONTRASTE",
+    largeText = "TEXTO MAIOR",
+    reduceMotion = "MOVIMENTO REDUZIDO",
+    soundEnabled = "EFEITOS SONOROS",
+}
+local settingDescriptions = {
+    highContrast = "Contornos e texto com contraste reforçado",
+    largeText = "Aumenta o texto da interface",
+    reduceMotion = "Reduz animações da interface",
+    soundEnabled = "Alertas sonoros acompanhados por avisos visuais",
+}
+
+local function refreshAccessibility()
+    for key, button in pairs(settingButtons) do
+        local enabled = settings[key]
+        button.Text = settingLabels[key] .. (enabled and "  [ATIVO]" or "  [DESATIVADO]")
+        button.BackgroundColor3 = enabled and Color3.fromRGB(25, 75, 95) or Color3.fromRGB(35, 40, 54)
+        button.TextColor3 = Color3.new(1,1,1)
+    end
+
+    local strong = settings.highContrast
+    top.BackgroundColor3 = strong and Color3.fromRGB(5, 10, 20) or Color3.fromRGB(18, 22, 38)
+    stats.BackgroundColor3 = strong and Color3.fromRGB(5, 10, 20) or Color3.fromRGB(18, 22, 38)
+    phase.TextColor3 = strong and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(255, 115, 125)
+    timer.TextColor3 = strong and Color3.fromRGB(255, 240, 120) or Color3.fromRGB(255, 220, 90)
+    notice.TextColor3 = Color3.new(1,1,1)
+
+    phase.TextScaled = not settings.largeText
+    phase.TextSize = settings.largeText and 21 or 17
+    timer.TextScaled = not settings.largeText
+    timer.TextSize = settings.largeText and 30 or 25
+    stats.TextScaled = not settings.largeText
+    stats.TextSize = settings.largeText and 17 or 14
+    notice.TextScaled = not settings.largeText
+    notice.TextSize = settings.largeText and 22 or 18
+end
+
+local function addSettingRow(key: string, order: number)
+    local button = make("TextButton", key, accessibilityPanel, {
+        Position = UDim2.new(0, 14, 0, 54 + (order - 1) * 58),
+        Size = UDim2.new(1, -28, 0, 42), ZIndex = 31,
+        Text = settingLabels[key], TextColor3 = Color3.new(1,1,1),
+        BackgroundColor3 = Color3.fromRGB(35, 40, 54),
+        Font = Enum.Font.GothamBold, TextSize = 17,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }) :: TextButton
+    corner(button, 8)
+    settingButtons[key] = button
+    button.Activated:Connect(function()
+        settings[key] = not settings[key]
+        refreshAccessibility()
+    end)
+end
+
+addSettingRow("highContrast", 1)
+addSettingRow("largeText", 2)
+addSettingRow("reduceMotion", 3)
+addSettingRow("soundEnabled", 4)
+accessibilityButton.Activated:Connect(function()
+    accessibilityPanel.Visible = not accessibilityPanel.Visible
+end)
+accessibilityClose.Activated:Connect(function()
+    accessibilityPanel.Visible = false
+end)
+refreshAccessibility()
+
 local shop = make("Frame", "Shop", gui, {
     AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
     Size = UDim2.new(0.88, 0, 0.62, 0), BackgroundColor3 = Color3.fromRGB(22, 24, 40), Visible = false,
@@ -131,7 +239,7 @@ close.Activated:Connect(function() shop.Visible = false end)
 
 local function playSound(key: string)
     local soundId = Config.Sounds and Config.Sounds[key]
-    if type(soundId) ~= "string" or soundId == "" then return end
+    if not settings.soundEnabled or type(soundId) ~= "string" or soundId == "" then return end
     local sound = Instance.new("Sound")
     sound.Name = "DTF_" .. key
     sound.SoundId = soundId
@@ -158,6 +266,10 @@ Notify.OnClientEvent:Connect(function(rawMessage)
     notice.BackgroundTransparency = 0.08
     task.delay(3, function()
         if noticeToken ~= current then return end
+        if settings.reduceMotion then
+            notice.Visible = false
+            return
+        end
         local tween = TweenService:Create(notice, TweenInfo.new(0.25), {
             TextTransparency = 1,
             BackgroundTransparency = 1,
@@ -218,7 +330,7 @@ pcall(function()
         local properties = Instance.new("TextChatMessageProperties")
         local prefix = isVip and '<font color="#FFD700">[VIP]</font> ' or ""
         if type(title) == "string" and title ~= "" and title ~= "VIP" then
-            "prefix = prefix .. "[" .. title .. "] "
+            prefix = prefix .. "[" .. title .. "] "
         end
         properties.PrefixText = prefix .. message.PrefixText
         return properties

@@ -41,7 +41,8 @@ O `RoundManager` é a única fonte de verdade para o estado e para o identificad
 - Continua responsável pela criação, estado e destruição das plataformas.
 - A destruição da arena cancela quedas/tweens pendentes e é o limite final de vida das plataformas de uma ronda.
 
-### Player lifecycle (orquestrado por Main)
+### PlayerLifecycle
+- O módulo gere ligações CharacterAdded, carregamento de perfil, respawn e teleporte validado; Main fornece os callbacks de estado.
 - A lista de participantes é congelada no início da ronda.
 - Entradas durante Countdown/Active/Results são espectadores e ficam no lobby.
 - Uma morte ou reset remove o jogador da lista de vivos; um respawn nunca o reinscreve.

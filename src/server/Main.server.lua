@@ -7,6 +7,7 @@ local RoundManager = require(script.Parent.RoundManager)
 local EventService = require(script.Parent.EventService)
 local Data = require(script.Parent.DataService)
 local Arena = require(script.Parent.ArenaService)
+local Economy = require(script.Parent.EconomyService)
 
 local remotes = ReplicatedStorage:FindFirstChild("DTF_Remotes") or Instance.new("Folder")
 remotes.Name = "DTF_Remotes"
@@ -26,9 +27,7 @@ local Buy = getRemote("Buy")
 
 local alive: {[Player]: boolean} = {}
 local participants: {[Player]: boolean} = {}
-local purchaseAt: {[Player]: number} = {}
 local eliminatedAt: {[Player]: number} = {}
-local awarded: {[number]: {[number]: boolean}} = {}
 
 local function notify(player: Player, message: string)
     if player.Parent == Players then Notify:FireClient(player, message) end
@@ -94,7 +93,7 @@ end
 
 local function eliminate(player: Player, reason: string?, killCharacter: boolean?)
     local state = RoundManager.GetState()
-    if state ~= "Countdown" and state ~= "Active" then return end
+    if state ~= "Countdown" and state ~= "Active" and state ~= "Results" then return end
     if not participants[player] or not alive[player] then return end
 
     local now = os.clock()
@@ -176,6 +175,8 @@ local function applyCosmetic(player: Player)
         end
     end
 end
+
+Economy.Init(Data, Config, { notify = notify, sync = sync, applyCosmetic = applyCosmetic })
 
 local function buildLobby()
     local lobby = workspace:FindFirstChild("DTF_Lobby") or Instance.new("Folder")
@@ -272,7 +273,12 @@ local function runRandomEvent(token: number)
             local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
             if humanoid then EventService.SetHumanoidProperty(humanoid, "WalkSpeed", 25) end
         end
-        EventService.Delay(6, function() end)
+        EventService.Delay(6, function()
+            for _, player in ipairs(Players:GetPlayers()) do
+                local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+                if humanoid then EventService.RestoreHumanoidProperty(humanoid, "WalkSpeed") end
+            end
+        end)
         message = "PISO TURBO — velocidade aumentada!"
     elseif eventIndex == 6 then
         local unsafe = {}
@@ -287,6 +293,9 @@ local function runRandomEvent(token: number)
         end
         EventService.Delay(1.5, function()
             for _, tile in ipairs(unsafe) do markDanger(tile) end
+            EventService.Delay(4, function()
+                for _, tile in ipairs(tiles) do Arena.Safe(tile) end
+            end)
         end)
         message = "SÓ AZUL É SEGURO — encontra uma plataforma azul!"
     elseif eventIndex == 7 then
@@ -297,6 +306,15 @@ local function runRandomEvent(token: number)
                 EventService.SetHumanoidProperty(humanoid, "JumpPower", 90)
             end
         end
+        EventService.Delay(6, function()
+            for _, player in ipairs(Players:GetPlayers()) do
+                local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+                if humanoid then
+                    EventService.RestoreHumanoidProperty(humanoid, "JumpPower")
+                    EventService.RestoreHumanoidProperty(humanoid, "UseJumpPower")
+                end
+            end
+        end)
         message = "GRAVIDADE BAIXA — salta mais alto!"
     elseif eventIndex == 8 then
         for _, tile in ipairs(tiles) do
@@ -341,7 +359,7 @@ local function runRandomEvent(token: number)
     end
 end
 
-local function handleCharacter(player: Player, character: Model)
+local function handleCharacter(player: Player, character: Model, addedDuringRound: boolean)
     local humanoid = character:WaitForChild("Humanoid", 10)
     if humanoid and humanoid:IsA("Humanoid") then
         humanoid.Died:Connect(function()
@@ -355,24 +373,24 @@ local function handleCharacter(player: Player, character: Model)
     if player.Parent ~= Players or player.Character ~= character then return end
     applyCosmetic(player)
 
-    local state = RoundManager.GetState()
-    if state == "Countdown" or state == "Active" or state == "Results" then
-        if participants[player] then
-            if alive[player] then eliminate(player, "Respawn durante a ronda: eliminado.") end
-            teleport(player, Config.LobbyOrigin)
-        else
-            teleport(player, Config.LobbyOrigin)
-        end
-    else
-        teleport(player, Config.LobbyOrigin)
+    if addedDuringRound and participants[player] and alive[player] then
+        eliminate(player, "Respawn durante a ronda: eliminado.")
     end
+    -- Um CharacterAdded nunca reinscreve o jogador como participante.
+    teleport(player, Config.LobbyOrigin)
 end
 
 local function attachPlayer(player: Player)
     player.CharacterAdded:Connect(function(character)
-        task.spawn(handleCharacter, player, character)
+        local state = RoundManager.GetState()
+        local duringRound = state == "Countdown" or state == "Active" or state == "Results"
+        task.spawn(handleCharacter, player, character, duringRound)
     end)
-    if player.Character then task.spawn(handleCharacter, player, player.Character) end
+    if player.Character then
+        local state = RoundManager.GetState()
+        local duringRound = state == "Countdown" or state == "Active" or state == "Results"
+        task.spawn(handleCharacter, player, player.Character, duringRound)
+    end
 
     task.spawn(function()
         Data.Load(player)
@@ -383,27 +401,13 @@ end
 local function releasePlayer(player: Player)
     alive[player] = nil
     participants[player] = nil
-    purchaseAt[player] = nil
+    Economy.Release(player)
     eliminatedAt[player] = nil
     Data.Release(player)
 end
 
-Buy.OnServerEvent:Connect(function(player: Player, id: any)
-    if type(id) ~= "string" or #id > 40 or player.Parent ~= Players then return end
-
-    local now = os.clock()
-    if purchaseAt[player] and now - purchaseAt[player] < 0.65 then return end
-    purchaseAt[player] = now
-
-    local ok, result = Data.Buy(player, id)
-    if ok then
-        applyCosmetic(player)
-        notify(player, tostring(result) .. " equipado!")
-        sync(player)
-        Data.Save(player)
-    else
-        notify(player, tostring(result))
-    end
+Buy.OnServerEvent:Connect(function(player: Player, itemId: any)
+    Economy.Purchase(player, itemId)
 end)
 
 Players.PlayerAdded:Connect(attachPlayer)
@@ -417,21 +421,7 @@ local function finishRound(token: number)
     EventService.Cleanup()
 
     local survivors = alivePlayers()
-    local roundAwards = awarded[token] or {}
-    awarded[token] = roundAwards
-
-    for _, player in ipairs(survivors) do
-        if not roundAwards[player.UserId] then
-            roundAwards[player.UserId] = true
-            Data.AddCoins(player, Config.SurvivalReward)
-            if #survivors == 1 then
-                Data.AddCoins(player, Config.WinnerReward)
-                Data.AddWin(player)
-            end
-            sync(player)
-            notify(player, #survivors == 1 and "VITÓRIA! Recebeste moedas extra." or "Sobreviveste! Recebeste moedas.")
-        end
-    end
+    Economy.AwardRound(token, survivors)
 
     task.wait(7)
     transition("Cleanup", "A LIMPAR", 0, "A preparar a próxima ronda")
@@ -454,7 +444,7 @@ local function finishRound(token: number)
     end
 
     Arena.Destroy()
-    awarded[token] = nil
+    Economy.ForgetRound(token)
     transition("Waiting", "À ESPERA", 0, "A próxima ronda começa em breve")
 end
 

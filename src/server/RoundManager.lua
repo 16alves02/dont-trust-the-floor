@@ -10,17 +10,15 @@ local ALLOWED: {[string]: {[string]: boolean}} = {
     Cleanup = { Waiting = true },
 }
 
-local state: string = "Waiting"
+local state = "Waiting"
 local roundId = 0
 local stateChangedAt = os.clock()
 
 function RoundManager.Transition(nextState: string, timeLeft: number?, extra: string?)
     local allowed = ALLOWED[state]
     assert(allowed and allowed[nextState], ("Invalid round transition: %s -> %s"):format(state, tostring(nextState)))
-
     state = nextState
     stateChangedAt = os.clock()
-
     return {
         Phase = state,
         Time = timeLeft or 0,

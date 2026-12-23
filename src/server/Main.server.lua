@@ -2,8 +2,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
-local TweenService = game:GetService("TweenService")
-local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundManager = require(script.Parent.RoundManager)
@@ -282,7 +280,7 @@ PlayerLifecycle.Init({
     sync = sync,
     applyCosmetic = applyCosmetic,
     isParticipant = function(player) return participants[player] == true end,
-    isAlive = function(player) return alive[player] == true end,
+    isAlive = function(player) return RoundManager.IsActive() and alive[player] == true end,
     eliminate = function(player, reason) onHit(player, reason or "Foste atingido!", true) end,
     onRemoving = function(player)
         participants[player] = nil

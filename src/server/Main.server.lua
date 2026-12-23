@@ -374,7 +374,7 @@ local function handleCharacter(player: Player, character: Model, addedDuringRoun
     applyCosmetic(player)
 
     if addedDuringRound and participants[player] and alive[player] then
-        eliminate(player, "Respawn durante a ronda: eliminado.")
+        eliminate(player, "Respawn durante a ronda: eliminado.", false)
     end
     -- Um CharacterAdded nunca reinscreve o jogador como participante.
     teleport(player, Config.LobbyOrigin)
@@ -446,6 +446,32 @@ local function finishRound(token: number)
     Arena.Destroy()
     Economy.ForgetRound(token)
     transition("Waiting", "À ESPERA", 0, "A próxima ronda começa em breve")
+end
+
+local function recoverRound(err: any)
+    warn("[DTF] Round failed; forcing cleanup:", err)
+    local state = RoundManager.GetState()
+    if state == "Countdown" or state == "Active" or state == "Results" then
+        transition("Cleanup", "A RECUPERAR", 0, "A ronda foi terminada por segurança")
+    end
+
+    EventService.Cleanup()
+    Arena.Destroy()
+    table.clear(alive)
+    table.clear(participants)
+    table.clear(eliminatedAt)
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        task.spawn(function()
+            if not player.Character then pcall(function() player:LoadCharacter() end) end
+            task.wait(0.2)
+            teleport(player, Config.LobbyOrigin)
+        end)
+    end
+
+    if RoundManager.GetState() == "Cleanup" then
+        transition("Waiting", "À ESPERA", 0, "A ronda anterior foi recuperada")
+    end
 end
 
 local function startRound()
@@ -542,7 +568,8 @@ task.spawn(function()
             transition("Waiting", "À ESPERA", 0, "À espera de jogadores")
         elseif #Players:GetPlayers() >= Config.MinPlayers then
             transition("Countdown", "PREPARA-TE", 3, "A ronda vai começar")
-            startRound()
+            local ok, err = pcall(startRound)
+            if not ok then recoverRound(err) end
         else
             transition("Waiting", "À ESPERA", 0, "À espera de jogadores")
         end

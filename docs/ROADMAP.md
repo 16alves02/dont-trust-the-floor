@@ -1,34 +1,36 @@
-# Roadmap
+# Roadmap — DON'T TRUST YOUR FRIEND
 
-## v0.2 — fundação multiplayer
-- [x] Projeto Rojo e estrutura Luau.
-- [x] Lobby e arena procedural.
-- [x] Dez eventos iniciais e HUD compatível.
-- [x] Máquina de estados de ronda.
-- [x] Serviço de eventos com token, cancelamento e cleanup.
-- [x] Gestão de participantes, espectadores e respawn sem reentrada.
-- [x] Rate-limit de compras e recompensa idempotente por ronda.
-- [x] DataStore UpdateAsync, retries e controlo de dirty state.
-- [ ] Validação de sintaxe/tipos no Roblox Studio.
-- [ ] Testes multiplayer e correções após resultados.
-- [ ] Session locking e recuperação robusta de gravações antes de produção.
+## MVP 0.4 — torre competitiva
+- [x] Projeto Rojo e estrutura modular Luau.
+- [x] Lobby com mínimo de 4 e máximo de 8 participantes por corrida.
+- [x] Intervalo de 10 segundos, teleporte, contagem decrescente e corrida de 180 segundos.
+- [x] Seis fases: ponte falsa, lasers móveis, plataformas giratórias, escada/onda de choque, labirinto e reta final.
+- [x] Botões de sabotagem com cooldowns e avisos.
+- [x] Checkpoint intermédio, portal de vitória, pódio e recompensas.
+- [x] Leaderstats de Vitórias e Moedas.
+- [x] Loja de cosméticos, rastos, aura, títulos e emotes.
+- [x] HUD, notificações e integração de sons configurados.
+- [x] Perfis temporários em Studio e DataStore em servidores publicados.
+- [ ] Luau Analyzer e validação de sintaxe/tipos.
+- [ ] Teste completo com 4 jogadores locais.
+- [ ] Teste com 8 jogadores e validação de mobile/gamepad.
+- [ ] Verificar permissões e carregamento dos assets de áudio.
+- [ ] Testar DataStore em servidor privado publicado.
+- [ ] Implementar session locking antes de produção.
 
-## v0.3 — experiência
-- [ ] Arenas temáticas com identidade visual própria.
-- [ ] Efeitos sonoros, animações e feedback explícito de eliminação/vitória.
-- [ ] Eventos com aviso prévio e contra-jogo consistente.
-- [ ] Tutorial rápido e onboarding.
-- [ ] HUD com vivos restantes em destaque e layout testado em mobile/consola.
-
-## v0.4 — retenção
-- [ ] Missões diárias e semanais.
-- [ ] Níveis e recompensas cosméticas.
+## 0.5 — polimento e retenção
+- [ ] Afinar geometria, dificuldade e física das seis fases com base nos testes.
+- [ ] Melhorar animações, VFX, feedback de checkpoints e pódio.
+- [ ] Tutorial curto e onboarding para novos jogadores.
 - [ ] Leaderboard global com OrderedDataStore.
-- [ ] Eventos sazonais e rotação de mapas.
-
-## v1.0 — lançamento
-- [ ] Session locking, reconciliação e recuperação de dados.
-- [ ] Testes de carga, mobile e consola.
+- [ ] Mais variações de obstáculos sem aumentar a complexidade do core loop.
 - [ ] Telemetria de retenção e balanceamento.
+
+## 1.0 — lançamento
+- [ ] Testes de carga, mobile e consola.
+- [ ] DataStore com session locking, reconciliação e recuperação.
+- [ ] Política final de monetização sem vantagens competitivas pagas.
+- [ ] IDs e recibos de produtos pagos revistos e testados, se forem aprovados.
 - [ ] Ícone, thumbnails, descrição e página da experiência.
-- [ ] Revisão de monetização sem vantagens competitivas pagas.
+- [ ] Revisão de acessibilidade, segurança e moderação.
+- [ ] Publicação apenas após aprovação explícita.

@@ -2,44 +2,54 @@
 
 Jogo Roblox multiplayer de sobrevivência caótica, escrito em Luau e organizado com [Rojo](https://rojo.space/).
 
-## v0.2 — base jogável em desenvolvimento
-- Lobby e arena procedural 7×7.
-- Ciclo de rondas automático com intervalo, contagem, sobrevivência e resultados.
-- 10 eventos aleatórios.
-- Eliminação validada no servidor quando um jogador toca numa plataforma perigosa.
-- Moedas, vitórias, loja de cosméticos e aplicação de trail/aura/título.
-- DataStore com UpdateAsync, sanitização, tentativas e bloqueio de gravação quando o carregamento falha.
-- Rate limit básico e validação de compras no servidor.
-- HUD para diferentes tamanhos de ecrã.
+## Estado atual
+
+**V0.2 — fundação em desenvolvimento.** A base inclui lobby, arena procedural 7×7, dez eventos, loja cosmética e HUD. A arquitetura de servidor está a ser separada em serviços e ainda precisa de validação no Roblox Studio.
 
 ## Estrutura
+
 - `src/shared/Config.lua`: configuração e catálogo.
-- `src/server/Main.server.lua`: ciclo de jogo, eventos, rondas, eliminação, compras e cosméticos.
-- `src/server/DataService.lua`: perfil e persistência.
-- `src/server/ArenaService.lua`: geração e gestão da arena.
+- `src/server/Main.server.lua`: orquestração do jogo e ciclo de vida dos jogadores.
+- `src/server/RoundManager.lua`: máquina de estados e identificador de ronda.
+- `src/server/EventService.lua`: tarefas, ligações e efeitos temporários com cleanup por ronda.
+- `src/server/EconomyService.lua`: rate-limit de compras e recompensas idempotentes.
+- `src/server/DataService.lua`: perfis, sanitização e persistência.
+- `src/server/ArenaService.lua`: geração, estado e destruição da arena.
 - `src/client/HUD.client.lua`: interface.
+- `docs/ARCHITECTURE-V0.2.md`: estados, contratos internos e invariantes.
 - `default.project.json`: mapeamento Rojo.
 
-## Instalação
+## Fundação V0.2
+
+O ciclo de ronda usa os estados `Waiting → Intermission → Countdown → Active → Results → Cleanup`. O servidor congela os participantes no início da ronda; entradas a meio ficam como espectadores e um respawn não reinscreve um jogador. Callbacks de eventos usam o token da ronda e são invalidados no cleanup. As propriedades temporárias dos Humanoids são restauradas e as ligações `Touched` são desligadas.
+
+Os nomes e payloads dos RemoteEvents existentes mantêm-se: `State`, `Notify`, `Data` e `Buy`.
+
+## Segurança e persistência
+
+O cliente não define saldo, preço, vitória ou eliminação. O servidor valida o item, saldo e frequência de compras. O DataStore usa `UpdateAsync`, retries limitados, sanitização por catálogo e bloqueia gravações quando o carregamento falha. A versão dirty impede que uma gravação bem-sucedida apague alterações locais feitas enquanto o pedido estava em curso.
+
+**Limitação importante:** `UpdateAsync` não substitui session locking. Duas sessões simultâneas do mesmo utilizador ainda podem sobrescrever progresso. A recuperação de gravações após saída do jogador também necessita de testes e estratégia de produção. Não lançar com tráfego significativo antes de implementar locking e recuperação de sessão.
+
+## Instalação e testes
+
 1. Instala Roblox Studio e Rojo (plugin e CLI).
 2. Clona este repositório e executa `rojo serve` na raiz.
 3. Liga o plugin Rojo no Studio e sincroniza `default.project.json`.
 4. Publica como experiência privada para testes.
-5. Ativa **Enable Studio Access to API Services** apenas para testar DataStore.
+5. Ativa **Enable Studio Access to API Services** apenas num ambiente de teste.
 6. Testa em **Test → Start** com pelo menos dois jogadores.
 
-## Segurança e persistência
-O cliente não define saldo, preço, vitória ou eliminação. O servidor valida item, saldo e frequência de compras. Os dados são sanitizados e guardados com UpdateAsync e retries. Se o carregamento falhar, as gravações são bloqueadas para evitar substituir dados válidos por um perfil vazio.
+### Checklist antes de integrar/publicar
 
-**Limitação de produção:** ainda não existe session locking distribuído. Antes de uma experiência com tráfego significativo, adicionar bloqueio de sessão e reconciliação de sessões.
-
-## Checklist antes de publicar
+- [ ] Validar sintaxe e tipos Luau no Roblox Studio.
 - [ ] Testar 2, 8 e 16 jogadores.
-- [ ] Testar entradas/saídas durante todas as fases.
+- [ ] Testar entrada/saída durante Intermission, Countdown e Active.
 - [ ] Testar morte, reset e respawn durante uma ronda.
-- [ ] Verificar restauração de velocidade, salto e plataformas após eventos.
-- [ ] Testar compras inválidas/repetidas e saldo insuficiente.
-- [ ] Testar persistência entre sessões e falhas do DataStore.
+- [ ] Forçar fim de ronda durante cada evento e confirmar cleanup.
+- [ ] Confirmar restauro de WalkSpeed, JumpPower, cores e plataformas.
+- [ ] Testar compras inválidas, repetidas e saldo insuficiente.
+- [ ] Testar falhas de DataStore, gravações concorrentes e reentrada.
 - [ ] Testar mobile, PC e comando.
 
-O código ainda necessita de validação no motor Roblox; não está declarado pronto para produção.
+O código ainda não foi executado no motor Roblox nesta fase. Não está declarado pronto para produção e o PR deve permanecer em draft até à validação no Studio.

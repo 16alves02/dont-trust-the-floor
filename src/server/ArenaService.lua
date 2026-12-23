@@ -30,7 +30,7 @@ function Arena.Danger(tile,color)
 end
 function Arena.Safe(tile)
     if not tile.Parent or tile:GetAttribute("Dropping") then return end
-    tile:SetAttribute("Danger",false); tile.Color=tile:GetAttribute("BaseColor"); tile.Material=Enum.Material.SmoothPlastic
+    tile:SetAttribute("Danger",false); tile:SetAttribute("DangerReason",nil); tile.Color=tile:GetAttribute("BaseColor"); tile.Material=Enum.Material.SmoothPlastic
 end
 function Arena.Drop(tile)
     if not tile.Parent or tile:GetAttribute("Dropping") then return end

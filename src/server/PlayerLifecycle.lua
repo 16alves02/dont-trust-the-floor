@@ -47,12 +47,17 @@ local function handleCharacter(player: Player, character: Model, wasParticipantW
     if player.Parent ~= Players or player.Character ~= character then return end
     dependencies.applyCosmetic(player)
 
-    if wasParticipantWhenAdded and dependencies.isParticipant(player) and dependencies.isAlive(player) then
-        dependencies.eliminate(player, "Respawn durante a ronda: eliminado.", false)
-    end
+    local respawnedInRace = wasParticipantWhenAdded
+        and dependencies.isParticipant(player)
+        and dependencies.isAlive(player)
 
-    -- Um CharacterAdded nunca reinscreve o jogador como participante.
-    PlayerLifecycle.Teleport(player, dependencies.config.LobbyOrigin)
+    if respawnedInRace then
+        -- O servidor aplica o retorno ao último checkpoint; o jogador não é reinscrito.
+        dependencies.eliminate(player, "Perdeste uma vida! Regressaste ao checkpoint.", false)
+    else
+        -- Jogadores que entram a meio da ronda ficam no lobby até à próxima partida.
+        PlayerLifecycle.Teleport(player, dependencies.config.LobbyOrigin)
+    end
 end
 
 function PlayerLifecycle.Attach(player: Player)

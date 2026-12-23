@@ -577,11 +577,13 @@ task.spawn(function()
     while true do
         task.wait(60)
         for _, player in ipairs(Players:GetPlayers()) do Data.Save(player) end
+        Data.FlushPending()
     end
 end)
 
 game:BindToClose(function()
     EventService.Cleanup()
     for _, player in ipairs(Players:GetPlayers()) do Data.Save(player) end
+    Data.FlushPending()
     task.wait(2)
 end)

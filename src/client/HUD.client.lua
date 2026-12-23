@@ -114,12 +114,12 @@ corner(accessibilityButton, 9)
 
 local accessibilityPanel = make("Frame", "AccessibilityPanel", gui, {
     AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.new(0.88, 0, 0, 320), BackgroundColor3 = Color3.fromRGB(12, 18, 30),
+    Size = UDim2.new(0.88, 0, 0, 350), BackgroundColor3 = Color3.fromRGB(12, 18, 30),
     Visible = false, ZIndex = 30,
 })
 corner(accessibilityPanel, 16)
 make("UISizeConstraint", "AccessibilityConstraints", accessibilityPanel, {
-    MinSize = Vector2.new(290, 300), MaxSize = Vector2.new(460, 340),
+    MinSize = Vector2.new(290, 330), MaxSize = Vector2.new(460, 370),
 })
 make("UIStroke", "AccessibilityStroke", accessibilityPanel, {
     Color = Color3.fromRGB(255,255,255), Thickness = 2,
@@ -129,6 +129,16 @@ make("TextLabel", "AccessibilityHeading", accessibilityPanel, {
     Size = UDim2.new(1, -70, 0, 36), ZIndex = 31,
     Text = "ACESSIBILIDADE", TextColor3 = Color3.new(1,1,1),
     Font = Enum.Font.GothamBlack, TextSize = 23, TextXAlignment = Enum.TextXAlignment.Left,
+})
+make("TextLabel", "AccessibilityHint", accessibilityPanel, {
+    BackgroundTransparency = 1,
+    Position = UDim2.fromOffset(14, 46),
+    Size = UDim2.new(1, -28, 0, 36),
+    ZIndex = 31,
+    Text = "Texto e símbolos complementam as cores. Movimento reduzido oculta VFX decorativos, não o movimento dos obstáculos.",
+    TextColor3 = Color3.fromRGB(225, 235, 245),
+    Font = Enum.Font.Gotham, TextSize = 12, TextWrapped = true,
+    TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center,
 })
 local accessibilityClose = make("TextButton", "AccessibilityClose", accessibilityPanel, {
     Position = UDim2.new(1, -48, 0, 10), Size = UDim2.fromOffset(36, 34),
@@ -190,7 +200,7 @@ end
 
 local function addSettingRow(key: SettingKey, order: number)
     local button = make("TextButton", key, accessibilityPanel, {
-        Position = UDim2.new(0, 14, 0, 54 + (order - 1) * 58),
+        Position = UDim2.new(0, 14, 0, 88 + (order - 1) * 58),
         Size = UDim2.new(1, -28, 0, 42), ZIndex = 31,
         Text = settingLabels[key], TextColor3 = Color3.new(1,1,1),
         BackgroundColor3 = Color3.fromRGB(35, 40, 54),

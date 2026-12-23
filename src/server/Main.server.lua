@@ -25,6 +25,7 @@ end
 local State = getRemote("State")
 local Notify = getRemote("Notify")
 local DataEvent = getRemote("Data")
+local RequestData = getRemote("RequestData")
 local Buy = getRemote("Buy")
 local UseEmote = getRemote("UseEmote")
 local SkipStageRequest = getRemote("SkipStageRequest")
@@ -338,6 +339,10 @@ PlayerLifecycle.Init({
         Economy.Release(player)
     end,
 })
+
+RequestData.OnServerEvent:Connect(function(player: Player)
+    sync(player)
+end)
 
 Buy.OnServerEvent:Connect(function(player: Player, itemId: any)
     Economy.Purchase(player, itemId)

@@ -11,17 +11,29 @@ local dirtyVersion = {}
 local loadedSuccessfully = {}
 local saving = {}
 
+local function finiteInteger(value, fallback)
+    local number = tonumber(value)
+    if not number or number ~= number or number == math.huge or number == -math.huge then
+        return fallback
+    end
+    return math.max(0, math.floor(number))
+end
+
 local function clean(raw)
     local profile = { Coins = 0, Wins = 0, Owned = {}, Equipped = "" }
     if type(raw) == "table" then
-        profile.Coins = math.max(0, math.floor(tonumber(raw.Coins) or 0))
-        profile.Wins = math.max(0, math.floor(tonumber(raw.Wins) or 0))
+        profile.Coins = finiteInteger(raw.Coins, 0)
+        profile.Wins = finiteInteger(raw.Wins, 0)
+
         if type(raw.Owned) == "table" then
-            for id, owned in pairs(raw.Owned) do
-                if type(id) == "string" and owned == true then profile.Owned[id] = true end
+            for _, item in ipairs(Config.Shop) do
+                if raw.Owned[item.Id] == true then profile.Owned[item.Id] = true end
             end
         end
-        profile.Equipped = type(raw.Equipped) == "string" and raw.Equipped or ""
+
+        if type(raw.Equipped) == "string" and profile.Owned[raw.Equipped] then
+            profile.Equipped = raw.Equipped
+        end
     end
     return profile
 end
@@ -101,6 +113,7 @@ function Data.AddWin(player: Player)
 end
 
 function Data.Buy(player: Player, id: string)
+    if type(id) ~= "string" or #id > 40 then return false, "Item inválido." end
     local profile = profiles[player]
     if not profile or not loadedSuccessfully[player] then return false, "Dados indisponíveis." end
 
@@ -167,6 +180,7 @@ function Data.Save(player: Player): boolean
 end
 
 function Data.Release(player: Player)
+    while saving[player] do task.wait(0.1) end
     local saved = Data.Save(player)
     if not saved and dirtyVersion[player] and dirtyVersion[player] > 0 then
         warn("[Data] Player left with unsaved changes; session locking/pending-write recovery is still required", player.UserId)

@@ -226,7 +226,7 @@ function Arena.Build(handlers: any)
     end
     addPrompt("Button_Shockwave", Vector3.new(14, baseY + 2, 310), "Onda de choque", "AVISO DE SABOTAGEM", 5, handlers, function(player)
         announce(handlers, player, "a Onda de Choque", "Alert")
-        local warning = makePart("ShockwaveWarning", Vector3.new(2, 0.35, 2), Vector3.new(0, baseY + 0.5, 310), Color3.fromRGB(255, 35, 65), Enum.Material.Neon)
+        local warning = makePart("ShockwaveWarning", Vector3.new(2, 0.35, 2), Vector3.new(0, baseY + 0.5, 310), Color3.fromRGB(235, 245, 255), Enum.Material.SmoothPlastic)
         warning.Shape = Enum.PartType.Cylinder
         warning.CanCollide = false
         warning.CanTouch = false
@@ -237,7 +237,7 @@ function Arena.Build(handlers: any)
         EventService.AddCleanup(function() warningTween:Cancel() end)
         EventService.Delay(1, function()
             if not active then return end
-            local blast = makePart("ShockwaveBlast", Vector3.new(2, 2, 2), Vector3.new(0, baseY + 4, 310), Color3.fromRGB(255, 90, 45), Enum.Material.Neon)
+            local blast = makePart("ShockwaveBlast", Vector3.new(2, 2, 2), Vector3.new(0, baseY + 4, 310), Color3.fromRGB(190, 225, 245), Enum.Material.SmoothPlastic)
             blast.Shape = Enum.PartType.Ball
             blast.CanCollide = false
             blast.CanTouch = false

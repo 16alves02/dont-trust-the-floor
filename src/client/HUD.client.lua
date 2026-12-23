@@ -215,7 +215,7 @@ pcall(function()
         local properties = Instance.new("TextChatMessageProperties")
         local prefix = isVip and '<font color="#FFD700">[VIP]</font> ' or ""
         if type(title) == "string" and title ~= "" and title ~= "VIP" then
-            prefix ..= "[" .. title .. "] "
+            "prefix = prefix .. "[" .. title .. "] "
         end
         properties.PrefixText = prefix .. message.PrefixText
         return properties

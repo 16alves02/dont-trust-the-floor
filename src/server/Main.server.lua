@@ -287,8 +287,16 @@ PlayerLifecycle.Init({
     sync = sync,
     applyCosmetic = applyCosmetic,
     isParticipant = function(player) return participants[player] == true end,
-    isAlive = function(player) return RoundManager.IsActive() and alive[player] == true end,
-    eliminate = function(player, reason) onHit(player, reason or "Foste atingido!", true) end,
+    isAlive = function(player) return alive[player] == true end,
+    eliminate = function(player, reason)
+        if RoundManager.IsActive() then
+            onHit(player, reason or "Foste atingido!", true)
+        elseif RoundManager.GetState() == "Countdown" and participants[player] then
+            teleportTo(player, Config.CourseStart)
+        else
+            teleportTo(player, Config.LobbyOrigin)
+        end
+    end,
     onRemoving = function(player)
         participants[player] = nil
         alive[player] = nil

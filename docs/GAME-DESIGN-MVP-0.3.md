@@ -1,49 +1,67 @@
-# DON'T TRUST YOUR FRIEND — MVP 0.3
+# DON'T TRUST YOUR FRIEND — MVP 0.4
 
 ## Conceito
-Obby competitivo multiplayer para 2–8 jogadores. Todos correm pelo mesmo percurso; ao longo do caminho existem consolas físicas de sabotagem que podem ativar uma onda de choque. O alvo tem aviso prévio e oportunidade de se afastar ou saltar. A sabotagem não elimina diretamente: cria risco e momentos de recuperação.
+Obby competitivo multiplayer para 4–8 jogadores. Uma corrida de três minutos percorre uma torre de seis fases. Cada fase contém um botão de sabotagem acessível a qualquer participante vivo. O objetivo é chegar ao portal antes dos outros, evitando obstáculos e sabotagens.
 
-## Core loop
-1. Esperar por pelo menos 2 jogadores.
-2. Entrar numa corrida de 100 segundos.
-3. Saltar por plataformas ascendentes e alcançar checkpoints.
-4. Usar até 2 consolas de sabotagem por jogador.
-5. Ser o primeiro a tocar na meta.
-6. Receber moedas e regressar ao lobby.
+## Ciclo de partida
+1. Lobby aguarda pelo menos 4 jogadores.
+2. Intervalo de 10 segundos.
+3. Construção da torre e teleporte dos participantes para o início.
+4. Contagem decrescente de 3 segundos.
+5. Corrida de 180 segundos.
+6. Pódio e recompensas.
+7. Limpeza da arena, regresso ao lobby e reinício automático.
 
-## Regras MVP
-- Máximo de 8 participantes por corrida.
-- Entradas após o início ficam no lobby e entram na ronda seguinte.
-- O servidor é autoritativo: só o servidor decide participantes, progresso, cooldown, cargas, vencedor e recompensas.
-- Cada jogador tem 2 cargas de sabotagem por corrida e cooldown de 12 segundos.
-- A sabotagem anuncia-se antes de aplicar impulso radial; não elimina diretamente.
-- Checkpoints registam progresso de percurso. Cair na lava elimina o participante para a ronda.
-- Loja atual é exclusivamente cosmética; sem Game Passes ou Developer Products nesta fase.
-- Dados de Studio são temporários e não são guardados.
+Máximo de 8 participantes por ronda. Entradas durante uma ronda ficam no lobby para a próxima.
 
-## Estrutura
-- `Config.lua`: regras e catálogo cosmético.
-- `Main.server.lua`: orquestração da corrida, autoridade de jogo e remotes.
-- `ArenaService.lua`: construção procedural do percurso, consolas, checkpoints e meta.
-- `RoundManager.lua`: máquina de estados existente.
-- `EventService.lua`: ligações e cleanup de ronda.
-- `PlayerLifecycle.lua`: entrada, saída, respawn e teleporte.
-- `DataService.lua` / `EconomyService.lua`: perfil e loja cosmética.
-- `HUD.client.lua`: interface de corrida e loja.
+## As seis fases
 
-## Limites conhecidos
-- A geometria e distâncias do percurso são um primeiro greybox; precisam de afinação visual e de dificuldade.
-- A onda de choque usa velocidade física do servidor; validar comportamento com latência e diferentes avatares.
-- A progressão de checkpoints é apresentada como progresso, mas não existe ainda recuperação/respawn no checkpoint.
-- Não existem ainda matchmaking por filas, anti-cheat avançado, monetização paga, thumbnails, áudio final ou Analytics.
-- Não está validado com Luau Analyzer nem testado com 2–8 jogadores em sessões reais. A integração atual tem de ser testada no Roblox Studio antes de ser considerada jogável.
+### 1 — Ponte Falsa
+Seis ladrilhos sobre um vazio. Botão lateral faz todos desaparecerem durante 3 segundos. Cooldown: 5 segundos.
 
-## Teste imediato no Studio
-1. Executar `rojo serve default.project.json` na pasta do projeto.
-2. Ligar o plugin Rojo ao servidor.
-3. Testar com 2 jogadores.
-4. Confirmar que aparece o percurso azul/vermelho/amarelo, com 3 consolas vermelhas.
-5. Usar E no PC / botão de interação no comando / prompt no toque para ativar a consola.
-6. Verificar que o aviso aparece antes da onda de choque.
-7. Tocar nos checkpoints verdes e depois na meta verde.
-8. Confirmar que termina a ronda, regressa ao lobby e não aparecem erros no Output.
+### 2 — Corredor de Lasers
+Corredor com três lasers móveis. Botão aumenta a velocidade dos lasers durante 5 segundos. Cooldown: 8 segundos. Tocar num laser devolve o jogador ao último checkpoint.
+
+### 3 — Plataformas Giratórias
+Plataformas rotativas sobre um percurso. Botão inverte o sentido de rotação. Cooldown: 5 segundos.
+
+### 4 — Escada de Saltos
+Sete degraus ascendentes. Botão inicia uma onda de choque: aviso sonoro e visual durante 1 segundo, seguido de impulso radial que empurra jogadores próximos. Cooldown: 5 segundos.
+
+### 5 — Labirinto de Portas
+Percurso com duas saídas. Botão escolhe uma saída aleatoriamente e fecha-a durante 4 segundos. Cooldown: 8 segundos.
+
+### 6 — Reta Final
+Passadeira final, checkpoint intermédio e portal de vitória.
+
+## Progressão e recompensas
+- Leaderstats Roblox: `Vitórias` e `Moedas`.
+- Pódio: 1.º lugar +100 moedas e 1 vitória; 2.º +60; 3.º +40.
+- Participação: +10 moedas.
+- Quem termina fora do pódio recebe mais +20 moedas.
+- Loja de moedas com rastos, aura, títulos e emotes.
+- Títulos cosméticos apresentados sobre o avatar e no prefixo do chat moderno.
+- Emotes só podem ser usados fora da corrida.
+- Sem vantagens de movimento ou imunidade compráveis.
+
+## DataStore e compras
+- Dados persistentes em servidores publicados; perfil temporário em Studio.
+- `VIPGamePassId = 0` e `SkipStageProductId = 0` por omissão.
+- VIP está preparado para apenas atribuir tag dourada cosmética.
+- Pular Fase está preparado para no máximo uma utilização por ronda, mas permanece desativado até ser definido um ID válido e a decisão de equilíbrio ser aprovada.
+- Nenhum produto pago deve ser anunciado enquanto estiver desativado.
+
+## Autoridade e segurança
+O servidor controla participantes, estado, cooldowns, botões, checkpoints, chegadas, pódio e moedas. O cliente só apresenta HUD, reproduz sons e envia pedidos de compra/emote. Os pedidos de loja são validados no servidor.
+
+## Limites e validação pendente
+- Geometria é greybox; distâncias e física precisam de validação em Studio.
+- Colisões dos lasers móveis e transporte sobre plataformas rotativas devem ser testados com 4 e 8 jogadores.
+- DataStore não é persistido em Studio; testar persistência em ambiente publicado de teste antes do lançamento.
+- Não existe session locking de DataStore; não escalar a economia persistente para produção concorrente sem resolver isso.
+- IDs de Game Pass e Developer Product estão a zero.
+- Áudio depende de permissões e disponibilidade dos assets configurados.
+- Não foi executado Luau Analyzer nem teste multiplayer nesta atualização.
+
+## Teste local
+Usar **Test → Clients and Servers → 4 players**. Ver o checklist em `TEST-PLAN-MVP-0.3.md`.

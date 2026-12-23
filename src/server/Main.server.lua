@@ -427,7 +427,7 @@ local function runRound()
     roundFinishing = false
 
     local checkpointPart, finishPart = Arena.Build({
-        isAlive = function(player) return alive[player] == true end,
+        isAlive = function(player) return RoundManager.IsActive() and alive[player] == true end,
         notify = notify,
         notifyAll = notifyAll,
         onHit = onHit,

@@ -3,6 +3,12 @@ return table.freeze({
     DataStoreName = "DontTrustTheFloor_v2",
     VIPGamePassId = 0,
     SkipStageProductId = 0,
+    AccessibilityDefaults = {
+        HighContrast = true,
+        LargeText = false,
+        ReduceMotion = true,
+        SoundEnabled = true,
+    },
     MinPlayers = 4,
     MaxPlayers = 8,
     Intermission = 10,

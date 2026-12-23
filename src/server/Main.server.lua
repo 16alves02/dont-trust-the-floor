@@ -184,6 +184,13 @@ end
 Economy.Init(Data, Config, {notify = notify, notifyAll = notifyAll, sync = sync, applyCosmetic = applyCosmetic})
 
 local function buildLobby()
+    -- Remove o Baseplate e o SpawnLocation do template: caso contrário,
+    -- o chão do template impede quedas para o plano de recuperação da torre.
+    local templateBaseplate = workspace:FindFirstChild("Baseplate")
+    if templateBaseplate and templateBaseplate:IsA("BasePart") then templateBaseplate:Destroy() end
+    local templateSpawn = workspace:FindFirstChild("SpawnLocation")
+    if templateSpawn and templateSpawn:IsA("SpawnLocation") then templateSpawn:Destroy() end
+
     local lobby = workspace:FindFirstChild("DTF_Lobby") or Instance.new("Folder")
     lobby.Name = "DTF_Lobby"
     lobby.Parent = workspace
@@ -290,6 +297,7 @@ PlayerLifecycle.Init({
         checkpoints[player] = nil
         skipUsed[player] = nil
         lastHitAt[player] = nil
+        pendingSkip[player.UserId] = nil
         Economy.Release(player)
     end,
 })

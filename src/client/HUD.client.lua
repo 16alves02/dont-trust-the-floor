@@ -12,6 +12,7 @@ local remotes = ReplicatedStorage:WaitForChild("DTF_Remotes")
 local State = remotes:WaitForChild("State") :: RemoteEvent
 local Notify = remotes:WaitForChild("Notify") :: RemoteEvent
 local DataEvent = remotes:WaitForChild("Data") :: RemoteEvent
+local RequestData = remotes:WaitForChild("RequestData") :: RemoteEvent
 local Buy = remotes:WaitForChild("Buy") :: RemoteEvent
 local UseEmote = remotes:WaitForChild("UseEmote") :: RemoteEvent
 local SkipStageRequest = remotes:WaitForChild("SkipStageRequest") :: RemoteEvent
@@ -202,6 +203,8 @@ DataEvent.OnClientEvent:Connect(function(data)
     stats.Text = "MOEDAS " .. tostring(data.Coins or 0) .. "  |  VITÓRIAS " .. tostring(data.Wins or 0)
     renderShop()
 end)
+
+RequestData:FireServer()
 
 -- Etiquetas cosméticas/VIP no chat de texto moderno.
 pcall(function()

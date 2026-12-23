@@ -28,6 +28,7 @@ local Buy = getRemote("Buy")
 local alive: {[Player]: boolean} = {}
 local participants: {[Player]: boolean} = {}
 local eliminatedAt: {[Player]: number} = {}
+local characterAddedConnections: {[Player]: RBXScriptConnection} = {}
 
 local function notify(player: Player, message: string)
     if player.Parent == Players then Notify:FireClient(player, message) end
@@ -379,7 +380,7 @@ local function handleCharacter(player: Player, character: Model, wasParticipantW
 end
 
 local function attachPlayer(player: Player)
-    player.CharacterAdded:Connect(function(character)
+    characterAddedConnections[player] = player.CharacterAdded:Connect(function(character)
         local wasParticipant = participants[player] == true and alive[player] == true
         task.spawn(handleCharacter, player, character, wasParticipant)
     end)
@@ -398,6 +399,9 @@ local function releasePlayer(player: Player)
     alive[player] = nil
     participants[player] = nil
     Economy.Release(player)
+    local characterConnection = characterAddedConnections[player]
+    if characterConnection and characterConnection.Connected then characterConnection:Disconnect() end
+    characterAddedConnections[player] = nil
     eliminatedAt[player] = nil
     Data.Release(player)
 end

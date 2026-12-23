@@ -1,13 +1,13 @@
 --!strict
 local EconomyService = {}
 
-local Data
-local Config
-local callbacks
+local Data: any = nil
+local Config: any = nil
+local callbacks: any = nil
 local purchaseAt = {}
 local awardedRounds = {}
 
-function EconomyService.Init(dataService, config, handlers)
+function EconomyService.Init(dataService: any, config: any, handlers: any)
     Data = dataService
     Config = config
     callbacks = handlers

@@ -172,14 +172,16 @@ Buy.OnServerEvent:Connect(function(player,id)
     if ok then applyCosmetic(player); notify(player,tostring(result).." equipado!"); sync(player); Data.Save(player)
     else notify(player,tostring(result)) end
 end)
+local function onCharacter(player,char)
+    local hum=char:WaitForChild("Humanoid",10)
+    if hum then hum.Died:Connect(function() alive[player]=nil end) end
+    task.wait(.2); applyCosmetic(player)
+    if not active then teleport(player,Config.LobbyOrigin) end
+end
 Players.PlayerAdded:Connect(function(player)
     Data.Load(player); sync(player)
-    player.CharacterAdded:Connect(function(char)
-        local hum=char:WaitForChild("Humanoid",10)
-        if hum then hum.Died:Connect(function() alive[player]=nil end) end
-        task.wait(.2); applyCosmetic(player)
-        if not active then teleport(player,Config.LobbyOrigin) end
-    end)
+    player.CharacterAdded:Connect(function(char) onCharacter(player,char) end)
+    if player.Character then task.spawn(onCharacter,player,player.Character) end
 end)
 Players.PlayerRemoving:Connect(function(player) Data.Release(player); alive[player]=nil; purchaseAt[player]=nil end)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(function() Data.Load(p); sync(p) end) end

@@ -10,6 +10,7 @@ local profiles = {}
 local dirtyVersion = {}
 local loadedSuccessfully = {}
 local saving = {}
+local pendingWrites = {}
 
 local function finiteInteger(value, fallback)
     local number = tonumber(value)
@@ -136,6 +137,21 @@ function Data.Buy(player: Player, id: string)
     return true, item.Name
 end
 
+local function writeSnapshot(userId: number, snapshot, attempts: number): boolean
+    for attempt = 1, attempts do
+        local ok, err = pcall(function()
+            Store:UpdateAsync("p_" .. userId, function()
+                return snapshot
+            end)
+        end)
+        if ok then return true end
+
+        warn("[Data] Snapshot write failed", userId, attempt, err)
+        if attempt < attempts then task.wait(math.min(attempt * 2, 6)) end
+    end
+    return false
+end
+
 function Data.Save(player: Player): boolean
     local profile = profiles[player]
     if not profile or not dirtyVersion[player] or dirtyVersion[player] == 0 then return true end
@@ -148,25 +164,7 @@ function Data.Save(player: Player): boolean
     saving[player] = true
     local version = dirtyVersion[player]
     local snapshot = clean(profile)
-    local success = false
-    local lastError = nil
-
-    for attempt = 1, 5 do
-        local ok, err = pcall(function()
-            Store:UpdateAsync("p_" .. player.UserId, function()
-                return snapshot
-            end)
-        end)
-        if ok then
-            success = true
-            break
-        end
-
-        lastError = err
-        warn("[Data] Save failed", player.UserId, attempt, err)
-        task.wait(math.min(attempt * 2, 10))
-        if player.Parent ~= Players and attempt == 5 then break end
-    end
+    local success = writeSnapshot(player.UserId, snapshot, 5)
 
     if success and dirtyVersion[player] == version then
         dirtyVersion[player] = 0
@@ -174,16 +172,26 @@ function Data.Save(player: Player): boolean
     saving[player] = nil
 
     if not success then
-        warn("[Data] Save exhausted retries; dirty profile retained in memory", player.UserId, lastError)
+        warn("[Data] Save exhausted retries; dirty profile retained in memory", player.UserId)
     end
     return success
 end
 
+function Data.FlushPending()
+    for userId, snapshot in pairs(pendingWrites) do
+        if writeSnapshot(userId, snapshot, 2) then
+            pendingWrites[userId] = nil
+        end
+    end
+end
+
 function Data.Release(player: Player)
     while saving[player] do task.wait(0.1) end
+    local snapshot = profiles[player] and clean(profiles[player]) or nil
     local saved = Data.Save(player)
-    if not saved and dirtyVersion[player] and dirtyVersion[player] > 0 then
-        warn("[Data] Player left with unsaved changes; session locking/pending-write recovery is still required", player.UserId)
+    if not saved and snapshot and loadedSuccessfully[player] then
+        pendingWrites[player.UserId] = snapshot
+        warn("[Data] Queued an in-memory retry for a profile that could not be saved", player.UserId)
     end
     profiles[player] = nil
     dirtyVersion[player] = nil

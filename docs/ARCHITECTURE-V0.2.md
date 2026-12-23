@@ -39,7 +39,7 @@ O `RoundManager` é a única fonte de verdade para o estado e para o identificad
 
 ### ArenaService
 - Continua responsável pela criação, estado e destruição das plataformas.
-- A destruição da arena é o limite final de vida das plataformas de uma ronda.
+- A destruição da arena cancela quedas/tweens pendentes e é o limite final de vida das plataformas de uma ronda.
 
 ### Player lifecycle (orquestrado por Main)
 - A lista de participantes é congelada no início da ronda.

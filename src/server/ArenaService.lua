@@ -166,15 +166,20 @@ function Arena.Build(handlers: any)
         local tile = makePart("FakeBridge_" .. index, Vector3.new(13, 1.5, 9), Vector3.new(0, baseY, 22 + (index - 1) * 10), Color3.fromRGB(70, 180, 255))
         tile:SetAttribute("BridgeTile", true)
         table.insert(fakeBridge, tile)
-        addWorldLabel(tile, "PONTE", "PLATAFORMA " .. tostring(index))
     end
     makePart("BridgeSideWalk", Vector3.new(12, 2, 12), Vector3.new(-15, baseY, 48), Color3.fromRGB(35, 45, 70))
     addPrompt("Button_FakeBridge", Vector3.new(-15, baseY + 2, 48), "Desaparecer ponte", "PONTE FALSA", 5, handlers, function(player)
         announce(handlers, player, "a Ponte Falsa", "Alert")
-        for _, tile in ipairs(fakeBridge) do tile.Transparency = 0.85; tile.CanCollide = false end
+        for _, tile in ipairs(fakeBridge) do
+            tile.Transparency = 0.85
+            tile.CanCollide = false
+        end
         EventService.Delay(3, function()
             for _, tile in ipairs(fakeBridge) do
-                if tile.Parent then tile.Transparency = 0; tile.CanCollide = true end
+                if tile.Parent then
+                    tile.Transparency = 0
+                    tile.CanCollide = true
+                end
             end
         end)
     end)
@@ -236,9 +241,9 @@ function Arena.Build(handlers: any)
             blast.Shape = Enum.PartType.Ball
             blast.CanCollide = false
             blast.CanTouch = false
-            local blastTween = TweenService:Create(blast, TweenInfo.new(0.5), {Size = Vector3.new(72, 72, 72), Transparency = 1})
+            local blastTween = TweenService:Create(blast, TweenInfo.new(0.9), {Size = Vector3.new(72, 72, 72), Transparency = 1})
             blastTween:Play()
-            Debris:AddItem(blast, 0.6)
+            Debris:AddItem(blast, 1)
             for _, target in ipairs(Players:GetPlayers()) do
                 if target ~= player and handlers.isAlive(target) then
                     local root = target.Character and target.Character:FindFirstChild("HumanoidRootPart")

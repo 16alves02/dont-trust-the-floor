@@ -11,6 +11,7 @@ local dirtyVersion = {}
 local loadedSuccessfully = {}
 local saving = {}
 local pendingWrites = {}
+local pendingSaving = {}
 
 local function finiteInteger(value, fallback)
     local number = tonumber(value)
@@ -44,31 +45,38 @@ local function markDirty(player)
 end
 
 function Data.Load(player: Player)
-    local pending = pendingWrites[player.UserId]
+    local userId = player.UserId
+    while pendingSaving[userId] do task.wait(0.1) end
+
+    local pending = pendingWrites[userId]
     if pending then
+        pendingSaving[userId] = true
         local persisted = false
         for attempt = 1, 3 do
             local ok, err = pcall(function()
-                Store:UpdateAsync("p_" .. player.UserId, function()
+                Store:UpdateAsync("p_" .. userId, function()
                     return pending
                 end)
             end)
             if ok then
                 persisted = true
-                pendingWrites[player.UserId] = nil
                 break
             end
-            warn("[Data] Pending profile recovery failed", player.UserId, attempt, err)
+            warn("[Data] Pending profile recovery failed", userId, attempt, err)
             task.wait(attempt)
         end
+        pendingSaving[userId] = nil
 
-        if not persisted then
+        if persisted and pendingWrites[userId] == pending then
+            pendingWrites[userId] = nil
+        elseif not persisted then
             if player.Parent ~= Players then return nil end
             profiles[player] = clean(pending)
             loadedSuccessfully[player] = true
             dirtyVersion[player] = 1
+            pendingWrites[userId] = nil
             player:SetAttribute("DataLoadFailed", false)
-            warn("[Data] Reusing trusted pending snapshot while retrying persistence", player.UserId)
+            warn("[Data] Reusing trusted pending snapshot while retrying persistence", userId)
             return profiles[player]
         end
     end
@@ -208,8 +216,21 @@ end
 
 function Data.FlushPending()
     for userId, snapshot in pairs(pendingWrites) do
-        if writeSnapshot(userId, snapshot, 2) then
-            pendingWrites[userId] = nil
+        local hasActiveProfile = false
+        for player in pairs(profiles) do
+            if player.UserId == userId then
+                hasActiveProfile = true
+                break
+            end
+        end
+
+        if not hasActiveProfile and not pendingSaving[userId] then
+            pendingSaving[userId] = true
+            local saved = writeSnapshot(userId, snapshot, 2)
+            if saved and pendingWrites[userId] == snapshot then
+                pendingWrites[userId] = nil
+            end
+            pendingSaving[userId] = nil
         end
     end
 end

@@ -177,7 +177,10 @@ function Arena.Build(handlers: any)
         announce(handlers, player, "a Onda de Choque", "Alert")
         local warning = makePart("ShockwaveWarning", Vector3.new(2, 0.35, 2), Vector3.new(0, baseY + 0.5, 310), Color3.fromRGB(255, 35, 65), Enum.Material.Neon)
         warning.Shape = Enum.PartType.Cylinder
+        warning.CanCollide = false
+        warning.CanTouch = false
         warning.CFrame = CFrame.new(warning.Position) * CFrame.Angles(0, 0, math.rad(90))
+        Debris:AddItem(warning, 1.2)
         local warningTween = TweenService:Create(warning, TweenInfo.new(1), {Size = Vector3.new(2, 72, 72), Transparency = 0.35})
         warningTween:Play()
         EventService.AddCleanup(function() warningTween:Cancel() end)
@@ -186,6 +189,7 @@ function Arena.Build(handlers: any)
             local blast = makePart("ShockwaveBlast", Vector3.new(2, 2, 2), Vector3.new(0, baseY + 4, 310), Color3.fromRGB(255, 90, 45), Enum.Material.Neon)
             blast.Shape = Enum.PartType.Ball
             blast.CanCollide = false
+            blast.CanTouch = false
             local blastTween = TweenService:Create(blast, TweenInfo.new(0.5), {Size = Vector3.new(72, 72, 72), Transparency = 1})
             blastTween:Play()
             Debris:AddItem(blast, 0.6)

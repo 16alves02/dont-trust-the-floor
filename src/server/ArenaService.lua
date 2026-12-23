@@ -186,7 +186,7 @@ function Arena.Build(handlers: any)
 
     -- FASE 2 — lasers móveis; o botão acelera-os durante cinco segundos.
     makePart("LaserCorridorFloor", Vector3.new(32, 2, 78), Vector3.new(0, baseY, 112), Color3.fromRGB(42, 48, 72), Enum.Material.Metal)
-    makePart("LaserWallLeft", Vector3.new(2, 13, 78), Vector3.new(-16, baseY + 7, 112), Color3.fromRGB(45, 55, 85))
+    local laserWallLeft = makePart("LaserWallLeft", Vector3.new(2, 13, 78), Vector3.new(-16, baseY + 7, 112), Color3.fromRGB(45, 55, 85))
     makePart("LaserWallRight", Vector3.new(2, 13, 78), Vector3.new(16, baseY + 7, 112), Color3.fromRGB(45, 55, 85))
     addStageSign(2, "CORREDOR DE LASERS", Vector3.new(0, 18, 76))
     for index, z in ipairs({91, 112, 133}) do
@@ -194,7 +194,7 @@ function Arena.Build(handlers: any)
         laser.CanCollide = false
         table.insert(lasers, {Part = laser, Z = z, Phase = index * 1.7})
     end
-    addWorldLabel(workspace.DTF_Course:FindFirstChild("LaserWallLeft") :: BasePart, "PERIGO • LASERS", "TOCAR NO FEIXE FAZ-TE RECUAR")
+    addWorldLabel(laserWallLeft, "PERIGO • LASERS", "TOCAR NO FEIXE FAZ-TE RECUAR")
     addPrompt("Button_LaserBoost", Vector3.new(13, baseY + 2, 112), "Acelerar lasers", "SOBRECARGA", 8, handlers, function(player)
         laserBoostUntil = os.clock() + 5
         announce(handlers, player, "a Sobrecarga dos Lasers", "Alert")

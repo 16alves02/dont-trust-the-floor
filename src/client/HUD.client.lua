@@ -210,9 +210,13 @@ pcall(function()
         local speaker = Players:GetPlayerByUserId(message.TextSource.UserId)
         if not speaker then return nil end
         local title = speaker:GetAttribute("DTF_Title")
-        if type(title) ~= "string" or title == "" then return nil end
+        local isVip = speaker:GetAttribute("DTF_VIP") == true
+        if (type(title) ~= "string" or title == "") and not isVip then return nil end
         local properties = Instance.new("TextChatMessageProperties")
-        local prefix = title == "VIP" and '<font color="#FFD700">[VIP]</font> ' or ("[" .. title .. "] ")
+        local prefix = isVip and '<font color="#FFD700">[VIP]</font> ' or ""
+        if type(title) == "string" and title ~= "" and title ~= "VIP" then
+            prefix ..= "[" .. title .. "] "
+        end
         properties.PrefixText = prefix .. message.PrefixText
         return properties
     end

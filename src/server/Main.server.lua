@@ -381,7 +381,7 @@ local function cleanupRound(token: number)
     roundFinishing = true
     local placements = buildPlacements()
     createPodium(placements)
-    Economy.AwardPodium(token, placements, participantList())
+    Economy.AwardPodium(token, placements, participantList(), finishOrder)
     for _, player in ipairs(Players:GetPlayers()) do sync(player) end
 
     transition("Results", "PÓDIO", Config.ResultsDuration, winner and ("Vencedor: " .. winner.DisplayName) or "Tempo esgotado")

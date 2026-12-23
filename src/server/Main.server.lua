@@ -234,7 +234,7 @@ local function buildLobby()
         local label = Instance.new("TextLabel")
         label.BackgroundTransparency = 1
         label.Size = UDim2.fromScale(1, 1)
-        label.Text = "DON'T TRUST YOUR FRIEND\\n4–8 JOGADORES • 6 FASES"
+        label.Text = "DON'T TRUST YOUR FRIEND\n4–8 JOGADORES • 6 FASES"
         label.TextColor3 = Color3.new(1, 1, 1)
         label.Font = Enum.Font.GothamBlack
         label.TextScaled = true

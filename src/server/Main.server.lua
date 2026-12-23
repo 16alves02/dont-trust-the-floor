@@ -249,9 +249,9 @@ local function onHit(player: Player, message: string, forceCheckpoint: boolean?)
     if not RoundManager.IsActive() or not alive[player] then return end
     local now = os.clock()
     if lastHitAt[player] and now - lastHitAt[player] < 1 then return end
-    lastHitAt[player] = now
     local destination = checkpoints[player] or Config.CourseStart
     if teleportTo(player, destination) then
+        lastHitAt[player] = now
         notify(player, message)
         notifyAll("[SFX:Fall] " .. player.DisplayName .. " foi apanhado por um obstáculo!")
     end

@@ -194,44 +194,52 @@ local function buildLobby()
     local lobby = workspace:FindFirstChild("DTF_Lobby") or Instance.new("Folder")
     lobby.Name = "DTF_Lobby"
     lobby.Parent = workspace
-    if lobby:FindFirstChild("Platform") then return end
 
-    local platform = Instance.new("Part")
-    platform.Name = "Platform"
-    platform.Size = Vector3.new(110, 2, 80)
-    platform.Position = Vector3.new(0, 0, Config.LobbyOrigin.Z)
-    platform.Anchored = true
-    platform.Material = Enum.Material.Slate
-    platform.Color = Color3.fromRGB(34, 37, 58)
-    platform.Parent = lobby
+    if not lobby:FindFirstChild("Platform") then
+        local platform = Instance.new("Part")
+        platform.Name = "Platform"
+        platform.Size = Vector3.new(110, 2, 80)
+        platform.Position = Vector3.new(0, 0, Config.LobbyOrigin.Z)
+        platform.Anchored = true
+        platform.Material = Enum.Material.Slate
+        platform.Color = Color3.fromRGB(34, 37, 58)
+        platform.Parent = lobby
+    end
 
-    local spawn = Instance.new("SpawnLocation")
-    spawn.Name = "LobbySpawn"
-    spawn.Size = Vector3.new(8, 1, 8)
-    spawn.Position = Config.LobbyOrigin
-    spawn.Anchored = true
-    spawn.Neutral = true
-    spawn.Transparency = 1
-    spawn.Parent = lobby
+    -- SpawnLocation diretamente no Workspace para garantir o reconhecimento pelo sistema de spawn.
+    local spawn = workspace:FindFirstChild("DTF_LobbySpawn") :: SpawnLocation?
+    if not spawn then
+        spawn = Instance.new("SpawnLocation")
+        spawn.Name = "DTF_LobbySpawn"
+        spawn.Size = Vector3.new(8, 1, 8)
+        spawn.Position = Config.LobbyOrigin
+        spawn.Anchored = true
+        spawn.Neutral = true
+        spawn.Transparency = 1
+        spawn.Parent = workspace
+    end
 
-    local sign = Instance.new("Part")
-    sign.Name = "LobbySign"
-    sign.Size = Vector3.new(34, 8, 1)
-    sign.Position = Config.LobbyOrigin + Vector3.new(0, 10, 22)
-    sign.Anchored = true
-    sign.Color = Color3.fromRGB(24, 28, 48)
-    sign.Parent = lobby
-    local surface = Instance.new("SurfaceGui")
-    surface.Face = Enum.NormalId.Front
-    surface.Parent = sign
-    local label = Instance.new("TextLabel")
-    label.BackgroundTransparency = 1
-    label.Size = UDim2.fromScale(1, 1)
-    label.Text = "DON'T TRUST YOUR FRIEND\n4–8 JOGADORES • 6 FASES"
-    label.TextColor3 = Color3.new(1, 1, 1)
-    label.Font = Enum.Font.GothamBlack
-    label.TextScaled = true
-    label.Parent = surface
+    if not lobby:FindFirstChild("LobbySign") then
+        local sign = Instance.new("Part")
+        sign.Name = "LobbySign"
+        sign.Size = Vector3.new(34, 8, 1)
+        sign.Position = Config.LobbyOrigin + Vector3.new(0, 10, 22)
+        sign.Anchored = true
+        sign.Color = Color3.fromRGB(24, 28, 48)
+        sign.Parent = lobby
+
+        local surface = Instance.new("SurfaceGui")
+        surface.Face = Enum.NormalId.Front
+        surface.Parent = sign
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Size = UDim2.fromScale(1, 1)
+        label.Text = "DON'T TRUST YOUR FRIEND\\n4–8 JOGADORES • 6 FASES"
+        label.TextColor3 = Color3.new(1, 1, 1)
+        label.Font = Enum.Font.GothamBlack
+        label.TextScaled = true
+        label.Parent = surface
+    end
 end
 
 local function teleportTo(player: Player, position: Vector3)

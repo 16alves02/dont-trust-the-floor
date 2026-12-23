@@ -135,9 +135,9 @@ make("TextLabel", "AccessibilityHint", accessibilityPanel, {
     Position = UDim2.fromOffset(14, 46),
     Size = UDim2.new(1, -28, 0, 36),
     ZIndex = 31,
-    Text = "Texto e símbolos complementam as cores. Movimento reduzido oculta VFX decorativos, não o movimento dos obstáculos.",
+    Text = "Texto e números complementam as cores. Movimento reduzido oculta efeitos decorativos, não o movimento dos obstáculos.",
     TextColor3 = Color3.fromRGB(225, 235, 245),
-    Font = Enum.Font.Gotham, TextSize = 12, TextWrapped = true,
+    Font = Enum.Font.Gotham, TextSize = 13, TextWrapped = true,
     TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center,
 })
 local accessibilityClose = make("TextButton", "AccessibilityClose", accessibilityPanel, {
@@ -189,11 +189,11 @@ local function refreshAccessibility()
     end
 
     phase.TextScaled = not settings.largeText
-    phase.TextSize = settings.largeText and 21 or 17
+    phase.TextSize = settings.largeText and 18 or 15
     timer.TextScaled = not settings.largeText
     timer.TextSize = settings.largeText and 30 or 25
     stats.TextScaled = not settings.largeText
-    stats.TextSize = settings.largeText and 17 or 14
+    stats.TextSize = settings.largeText and 16 or 13
     notice.TextScaled = not settings.largeText
     notice.TextSize = settings.largeText and 22 or 18
 end

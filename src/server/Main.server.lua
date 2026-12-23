@@ -359,7 +359,7 @@ local function runRandomEvent(token: number)
     end
 end
 
-local function handleCharacter(player: Player, character: Model, addedDuringRound: boolean)
+local function handleCharacter(player: Player, character: Model, wasParticipantWhenAdded: boolean)
     local humanoid = character:WaitForChild("Humanoid", 10)
     if humanoid and humanoid:IsA("Humanoid") then
         humanoid.Died:Connect(function()
@@ -373,7 +373,7 @@ local function handleCharacter(player: Player, character: Model, addedDuringRoun
     if player.Parent ~= Players or player.Character ~= character then return end
     applyCosmetic(player)
 
-    if addedDuringRound and participants[player] and alive[player] then
+    if wasParticipantWhenAdded and participants[player] and alive[player] then
         eliminate(player, "Respawn durante a ronda: eliminado.", false)
     end
     -- Um CharacterAdded nunca reinscreve o jogador como participante.
@@ -382,14 +382,12 @@ end
 
 local function attachPlayer(player: Player)
     player.CharacterAdded:Connect(function(character)
-        local state = RoundManager.GetState()
-        local duringRound = state == "Countdown" or state == "Active" or state == "Results"
-        task.spawn(handleCharacter, player, character, duringRound)
+        local wasParticipant = participants[player] == true and alive[player] == true
+        task.spawn(handleCharacter, player, character, wasParticipant)
     end)
     if player.Character then
-        local state = RoundManager.GetState()
-        local duringRound = state == "Countdown" or state == "Active" or state == "Results"
-        task.spawn(handleCharacter, player, player.Character, duringRound)
+        local wasParticipant = participants[player] == true and alive[player] == true
+        task.spawn(handleCharacter, player, player.Character, wasParticipant)
     end
 
     task.spawn(function()
@@ -518,8 +516,8 @@ local function startRound()
         task.wait(1)
     end
 
-    if #alivePlayers() == 0 then
-        transition("Cleanup", "RONDA CANCELADA", 0, "Sem participantes válidos")
+    if #alivePlayers() < Config.MinPlayers then
+        transition("Cleanup", "RONDA CANCELADA", 0, "Participantes insuficientes")
         EventService.Cleanup()
         Arena.Destroy()
         table.clear(participants)

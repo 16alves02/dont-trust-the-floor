@@ -219,6 +219,10 @@ function Arena.Build(handlers: any)
     end
     local leftGate = makePart("MazeExitLeft", Vector3.new(5, 10, 2), Vector3.new(-8, baseY + 5, 430), Color3.fromRGB(255, 80, 90), Enum.Material.Neon)
     local rightGate = makePart("MazeExitRight", Vector3.new(5, 10, 2), Vector3.new(8, baseY + 5, 430), Color3.fromRGB(255, 80, 90), Enum.Material.Neon)
+    leftGate.Transparency = 0.55
+    rightGate.Transparency = 0.55
+    leftGate.CanCollide = false
+    rightGate.CanCollide = false
     addPrompt("Button_MazeLock", Vector3.new(14, baseY + 2, 395), "Trancar uma saída", "FECHO DO LABIRINTO", 8, handlers, function(player)
         local gate = (math.random(1, 2) == 1) and leftGate or rightGate
         gate.Transparency = 0.05

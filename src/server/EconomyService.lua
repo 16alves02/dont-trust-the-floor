@@ -48,7 +48,7 @@ function EconomyService.AwardRound(roundId: number, survivors: {Player})
             end
             callbacks.sync(player)
             callbacks.notify(player, winner and "VITÓRIA! Recebeste moedas extra." or "Sobreviveste! Recebeste moedas.")
-            Data.Save(player)
+            task.spawn(Data.Save, player
         end
     end
 end

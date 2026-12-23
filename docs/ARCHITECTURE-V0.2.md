@@ -55,7 +55,7 @@ O `RoundManager` é a única fonte de verdade para o estado e para o identificad
 
 ### DataService
 - `UpdateAsync` e retries limitados já existem na base anterior.
-- V0.2 deve proteger alterações concorrentes durante uma gravação com versão de dirty state.
+- V0.2 protege alterações concorrentes durante uma gravação local com versão de dirty state e mantém snapshots pendentes em memória para retry/reentrada no mesmo servidor.
 - O callback UpdateAsync não é session locking. Duas sessões simultâneas continuam a exigir um mecanismo de lock antes de produção.
 
 ## Invariantes

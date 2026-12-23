@@ -1,6 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundManager = require(script.Parent.RoundManager)
@@ -24,28 +25,75 @@ end
 local State = getRemote("State")
 local Notify = getRemote("Notify")
 local DataEvent = getRemote("Data")
+local RequestData = getRemote("RequestData")
 local Buy = getRemote("Buy")
+local UseEmote = getRemote("UseEmote")
+local SkipStageRequest = getRemote("SkipStageRequest")
 
-local alive: {[Player]: boolean} = {}
 local participants: {[Player]: boolean} = {}
-local eliminatedAt: {[Player]: number} = {}
-
+local alive: {[Player]: boolean} = {}
+local finished: {[Player]: boolean} = {}
+local progress: {[Player]: number} = {}
+local checkpoints: {[Player]: Vector3} = {}
+local finishOrder: {Player} = {}
+local skipUsed: {[Player]: boolean} = {}
+local winner: Player? = nil
+local roundFinishing = false
+local lastHitAt: {[Player]: number} = {}
+local pendingSkip: {[number]: number} = {}
 
 local function notify(player: Player, message: string)
     if player.Parent == Players then Notify:FireClient(player, message) end
 end
 
+local function notifyAll(message: string)
+    Notify:FireAllClients(message)
+end
+
+local function updateLeaderstats(player: Player, profile: any)
+    local leaderstats = player:FindFirstChild("leaderstats")
+    if not leaderstats then
+        leaderstats = Instance.new("Folder")
+        leaderstats.Name = "leaderstats"
+        leaderstats.Parent = player
+    end
+
+    local wins = leaderstats:FindFirstChild("Vitórias") :: IntValue?
+    if not wins then
+        wins = Instance.new("IntValue")
+        wins.Name = "Vitórias"
+        wins.Parent = leaderstats
+    end
+    local coins = leaderstats:FindFirstChild("Moedas") :: IntValue?
+    if not coins then
+        coins = Instance.new("IntValue")
+        coins.Name = "Moedas"
+        coins.Parent = leaderstats
+    end
+
+    wins.Value = profile.Wins or 0
+    coins.Value = profile.Coins or 0
+end
+
 local function sync(player: Player)
     local profile = Data.Public(player)
-    if profile then DataEvent:FireClient(player, profile) end
+    if not profile then return end
+    updateLeaderstats(player, profile)
+    DataEvent:FireClient(player, profile)
 end
 
 local function alivePlayers(): {Player}
     local result = {}
-    for player, isAlive in pairs(alive) do
-        if isAlive and player.Parent == Players then
-            table.insert(result, player)
-        end
+    for player, active in pairs(alive) do
+        if active and player.Parent == Players then table.insert(result, player) end
+    end
+    return result
+end
+
+local function participantList(): {Player}
+    local result = {}
+    for player, active in pairs(participants) do
+        if active and player.Parent == Players then table.insert(result, player) end
     end
     return result
 end
@@ -57,6 +105,7 @@ local function publish(phase: string, timeLeft: number, extra: string?)
         Round = RoundManager.GetRoundId(),
         Players = #Players:GetPlayers(),
         Alive = #alivePlayers(),
+        Finished = #finishOrder,
         Extra = extra or "",
     })
 end
@@ -64,25 +113,6 @@ end
 local function transition(nextState: string, phase: string, timeLeft: number, extra: string?)
     RoundManager.Transition(nextState, timeLeft, extra)
     publish(phase, timeLeft, extra)
-end
-
-
-local function eliminate(player: Player, reason: string?, killCharacter: boolean?)
-    local state = RoundManager.GetState()
-    if state ~= "Countdown" and state ~= "Active" and state ~= "Results" then return end
-    if not participants[player] or not alive[player] then return end
-
-    local now = os.clock()
-    if eliminatedAt[player] and now - eliminatedAt[player] < 0.25 then return end
-    eliminatedAt[player] = now
-    alive[player] = nil
-
-    if killCharacter ~= false then
-        local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid.Health > 0 then humanoid.Health = 0 end
-    end
-    if reason then notify(player, reason) else notify(player, "Foste eliminado! Não confies no chão.") end
-    publish("SOBREVIVE", 0, "Jogadores eliminados")
 end
 
 local function applyCosmetic(player: Player)
@@ -101,20 +131,21 @@ local function applyCosmetic(player: Player)
             break
         end
     end
-    if not item then return end
+
+    local isVip = player:GetAttribute("DTF_VIP") == true
+    player:SetAttribute("DTF_Title", item and item.Type == "Title" and item.Name or (isVip and "VIP" or ""))
+    if not item and not isVip then return end
 
     local root = character:FindFirstChild("HumanoidRootPart")
-    if item.Type == "Trail" and root then
+    if item and item.Type == "Trail" and root then
         local a = Instance.new("Attachment")
         a.Position = Vector3.new(0, 0.8, 0)
         a:SetAttribute("DTFCosmetic", true)
         a.Parent = root
-
         local b = Instance.new("Attachment")
         b.Position = Vector3.new(0, -0.8, 0)
         b:SetAttribute("DTFCosmetic", true)
         b.Parent = root
-
         local trail = Instance.new("Trail")
         trail:SetAttribute("DTFCosmetic", true)
         trail.Attachment0 = a
@@ -122,28 +153,48 @@ local function applyCosmetic(player: Player)
         trail.Lifetime = 0.45
         trail.Color = ColorSequence.new(item.Color)
         trail.Parent = root
-    elseif item.Type == "Aura" then
+    elseif item and item.Type == "Aura" then
         local highlight = Instance.new("Highlight")
         highlight:SetAttribute("DTFCosmetic", true)
         highlight.FillColor = item.Color
         highlight.OutlineColor = item.Color
         highlight.FillTransparency = 0.72
         highlight.Parent = character
-    elseif item.Type == "Title" then
+    elseif item and item.Type == "Title" then
         local head = character:FindFirstChild("Head")
         if head then
             local gui = Instance.new("BillboardGui")
             gui:SetAttribute("DTFCosmetic", true)
-            gui.Size = UDim2.fromOffset(110, 28)
+            gui.Size = UDim2.fromOffset(130, 28)
             gui.StudsOffset = Vector3.new(0, 2.7, 0)
             gui.AlwaysOnTop = true
             gui.Parent = head
-
             local label = Instance.new("TextLabel")
             label.BackgroundTransparency = 1
             label.Size = UDim2.fromScale(1, 1)
-            label.Text = "✦ PRO ✦"
-            label.TextColor3 = item.Color
+            label.Text = item and item.Type == "Title" and item.Name or "✦ VIP ✦"
+            label.TextColor3 = item and item.Type == "Title" and item.Color or Color3.fromRGB(255, 205, 55)
+            label.TextStrokeTransparency = 0.2
+            label.Font = Enum.Font.GothamBlack
+            label.TextScaled = true
+            label.Parent = gui
+        end
+    end
+
+    if isVip and not (item and item.Type == "Title") then
+        local head = character:FindFirstChild("Head")
+        if head then
+            local gui = Instance.new("BillboardGui")
+            gui:SetAttribute("DTFCosmetic", true)
+            gui.Size = UDim2.fromOffset(110, 26)
+            gui.StudsOffset = Vector3.new(0, 2.7, 0)
+            gui.AlwaysOnTop = true
+            gui.Parent = head
+            local label = Instance.new("TextLabel")
+            label.BackgroundTransparency = 1
+            label.Size = UDim2.fromScale(1, 1)
+            label.Text = "✦ VIP ✦"
+            label.TextColor3 = Color3.fromRGB(255, 205, 55)
             label.TextStrokeTransparency = 0.2
             label.Font = Enum.Font.GothamBlack
             label.TextScaled = true
@@ -152,9 +203,16 @@ local function applyCosmetic(player: Player)
     end
 end
 
-Economy.Init(Data, Config, { notify = notify, sync = sync, applyCosmetic = applyCosmetic })
+Economy.Init(Data, Config, {notify = notify, notifyAll = notifyAll, sync = sync, applyCosmetic = applyCosmetic})
 
 local function buildLobby()
+    -- Remove o Baseplate e o SpawnLocation do template: caso contrário,
+    -- o chão do template impede quedas para o plano de recuperação da torre.
+    local templateBaseplate = workspace:FindFirstChild("Baseplate")
+    if templateBaseplate and templateBaseplate:IsA("BasePart") then templateBaseplate:Destroy() end
+    local templateSpawn = workspace:FindFirstChild("SpawnLocation")
+    if templateSpawn and templateSpawn:IsA("SpawnLocation") then templateSpawn:Destroy() end
+
     local lobby = workspace:FindFirstChild("DTF_Lobby") or Instance.new("Folder")
     lobby.Name = "DTF_Lobby"
     lobby.Parent = workspace
@@ -162,240 +220,235 @@ local function buildLobby()
     if not lobby:FindFirstChild("Platform") then
         local platform = Instance.new("Part")
         platform.Name = "Platform"
-        platform.Size = Vector3.new(100, 2, 70)
+        platform.Size = Vector3.new(110, 2, 80)
         platform.Position = Vector3.new(0, 0, Config.LobbyOrigin.Z)
         platform.Anchored = true
         platform.Material = Enum.Material.Slate
         platform.Color = Color3.fromRGB(34, 37, 58)
         platform.Parent = lobby
+    end
 
-        local spawn = Instance.new("SpawnLocation")
-        spawn.Name = "LobbySpawn"
+    -- SpawnLocation diretamente no Workspace para garantir o reconhecimento pelo sistema de spawn.
+    local spawn = workspace:FindFirstChild("DTF_LobbySpawn") :: SpawnLocation?
+    if not spawn then
+        spawn = Instance.new("SpawnLocation")
+        spawn.Name = "DTF_LobbySpawn"
         spawn.Size = Vector3.new(8, 1, 8)
         spawn.Position = Config.LobbyOrigin
         spawn.Anchored = true
         spawn.Neutral = true
         spawn.Transparency = 1
-        spawn.Parent = lobby
+        spawn.Parent = workspace
+    end
+
+    if not lobby:FindFirstChild("LobbySign") then
+        local sign = Instance.new("Part")
+        sign.Name = "LobbySign"
+        sign.Size = Vector3.new(34, 8, 1)
+        sign.Position = Config.LobbyOrigin + Vector3.new(0, 10, 22)
+        sign.Anchored = true
+        sign.Color = Color3.fromRGB(24, 28, 48)
+        sign.Parent = lobby
+
+        local surface = Instance.new("SurfaceGui")
+        surface.Face = Enum.NormalId.Front
+        surface.Parent = sign
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Size = UDim2.fromScale(1, 1)
+        label.Text = "DON'T TRUST YOUR FRIEND\n4–8 JOGADORES • 6 FASES"
+        label.TextColor3 = Color3.new(1, 1, 1)
+        label.Font = Enum.Font.GothamBlack
+        label.TextScaled = true
+        label.Parent = surface
     end
 end
 
-local function markDanger(tile: BasePart, color: Color3?, reason: string?)
-    if RoundManager.GetState() ~= "Active" or not tile.Parent then return end
-    Arena.Danger(tile, color)
-    tile:SetAttribute("DangerReason", reason or "Piso perigoso!")
+local function teleportTo(player: Player, position: Vector3)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not character or not root or not humanoid or humanoid.Health <= 0 then return false end
+    character:PivotTo(CFrame.new(position + Vector3.new(0, 4, 0)))
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
+    return true
+end
 
-    local params = OverlapParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    local parts = workspace:GetPartBoundsInBox(
-        tile.CFrame * CFrame.new(0, 2.5, 0),
-        Vector3.new(tile.Size.X, 6, tile.Size.Z),
-        params
-    )
-
-    for _, part in ipairs(parts) do
-        local model = part:FindFirstAncestorOfClass("Model")
-        local player = model and Players:GetPlayerFromCharacter(model)
-        if player and alive[player] then eliminate(player, reason or "Piso perigoso!") end
+local function onHit(player: Player, message: string, forceCheckpoint: boolean?)
+    if not RoundManager.IsActive() or not alive[player] then return end
+    local now = os.clock()
+    if lastHitAt[player] and now - lastHitAt[player] < 1 then return end
+    local destination = checkpoints[player] or Config.CourseStart
+    if teleportTo(player, destination) then
+        lastHitAt[player] = now
+        notify(player, message)
+        notifyAll("[SFX:Fall] " .. player.DisplayName .. " foi apanhado por um obstáculo!")
     end
 end
 
-local function runRandomEvent(token: number)
-    local tiles = Arena.GetTiles()
-    local eventIndex = math.random(1, 10)
-    local message = "Evento inesperado! Continua a sobreviver."
-
-    if eventIndex == 1 then
-        for _, tile in ipairs(tiles) do
-            if math.random() < 0.34 then markDanger(tile, nil, "Chão vermelho! Foste eliminado.") end
-        end
-        EventService.Delay(4, function()
-            for _, tile in ipairs(tiles) do Arena.Safe(tile) end
-        end)
-        message = "CHÃO VERMELHO — evita as plataformas vermelhas!"
-    elseif eventIndex == 2 then
-        for _, tile in ipairs(tiles) do
-            if math.random() < 0.2 then
-                markDanger(tile, nil, "Plataforma a cair! Foste eliminado.")
-                Arena.Drop(tile)
-            end
-        end
-        message = "PLATAFORMAS A CAIR — mantém-te em movimento!"
-    elseif eventIndex == 3 then
-        local positions: {[Player]: Vector3} = {}
-        for _, player in ipairs(alivePlayers()) do
-            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-            if root and root:IsA("BasePart") then positions[player] = root.Position end
-        end
-        EventService.Delay(4, function()
-            for player, position in pairs(positions) do
-                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-                if alive[player] and root and root:IsA("BasePart") and (root.Position - position).Magnitude > 6 then
-                    eliminate(player, "Mexeste-te! Foste eliminado.")
-                end
-            end
-        end)
-        message = "NÃO TE MEXAS — quatro segundos!"
-    elseif eventIndex == 4 then
-        EventService.Delay(1.5, function()
-            for _, tile in ipairs(tiles) do
-                if tile.Parent and not tile:GetAttribute("Dropping") then
-                    markDanger(tile, Color3.fromRGB(155, 65, 255), "Chão tóxico! Foste eliminado.")
-                end
-            end
-            EventService.Delay(4, function()
-                for _, tile in ipairs(tiles) do Arena.Safe(tile) end
-            end)
-        end)
-        message = "CHÃO TÓXICO — prepara-te para saltar!"
-    elseif eventIndex == 5 then
-        for _, player in ipairs(alivePlayers()) do
-            local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if humanoid then EventService.SetHumanoidProperty(humanoid, "WalkSpeed", 25) end
-        end
-        EventService.Delay(6, function()
-            for _, player in ipairs(Players:GetPlayers()) do
-                local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-                if humanoid then EventService.RestoreHumanoidProperty(humanoid, "WalkSpeed") end
-            end
-        end)
-        message = "PISO TURBO — velocidade aumentada!"
-    elseif eventIndex == 6 then
-        local unsafe = {}
-        for _, tile in ipairs(tiles) do
-            if math.random() < 0.38 then
-                tile.Color = Color3.fromRGB(50, 145, 255)
-                tile:SetAttribute("Danger", false)
-            else
-                tile.Color = Color3.fromRGB(255, 125, 65)
-                table.insert(unsafe, tile)
-            end
-        end
-        EventService.Delay(1.5, function()
-            for _, tile in ipairs(unsafe) do markDanger(tile, nil, "Plataforma laranja! Foste eliminado.") end
-            EventService.Delay(4, function()
-                for _, tile in ipairs(tiles) do Arena.Safe(tile) end
-            end)
-        end)
-        message = "SÓ AZUL É SEGURO — encontra uma plataforma azul!"
-    elseif eventIndex == 7 then
-        for _, player in ipairs(alivePlayers()) do
-            local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if humanoid then
-                EventService.SetHumanoidProperty(humanoid, "UseJumpPower", true)
-                EventService.SetHumanoidProperty(humanoid, "JumpPower", 90)
-            end
-        end
-        EventService.Delay(6, function()
-            for _, player in ipairs(Players:GetPlayers()) do
-                local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-                if humanoid then
-                    EventService.RestoreHumanoidProperty(humanoid, "JumpPower")
-                    EventService.RestoreHumanoidProperty(humanoid, "UseJumpPower")
-                end
-            end
-        end)
-        message = "GRAVIDADE BAIXA — salta mais alto!"
-    elseif eventIndex == 8 then
-        for _, tile in ipairs(tiles) do
-            if math.random() < 0.5 then
-                markDanger(tile, nil, "Plataforma a cair! Foste eliminado.")
-                Arena.Drop(tile)
-            end
-        end
-        message = "MEIO MAPA — metade das plataformas vai cair!"
-    elseif eventIndex == 9 then
-        for _, player in ipairs(alivePlayers()) do
-            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-            if root and root:IsA("BasePart") then
-                local delta = Config.ArenaOrigin - root.Position
-                if delta.Magnitude > 1 then
-                    root.AssemblyLinearVelocity = delta.Unit * 38 + Vector3.new(0, 12, 0)
-                end
-            end
-        end
-        message = "PUXÃO AO CENTRO — resiste à força!"
-    elseif eventIndex == 10 then
-        for _, tile in ipairs(tiles) do
-            if math.random() < 0.28 then
-                markDanger(tile, nil, "Telha instável! Foste eliminado.")
-                for step = 1, 5 do
-                    local offset = (step % 2 == 1) and 0.2 or 0
-                    EventService.Delay((step - 1) * 0.14, function()
-                        if tile.Parent then tile.Position += Vector3.new(0, offset, 0) end
-                    end)
-                end
-                EventService.Delay(0.7, function()
-                    if tile.Parent then tile.Position -= Vector3.new(0, 0.2, 0) end
-                end)
-                EventService.Delay(4, function()
-                    if tile.Parent then Arena.Safe(tile) end
-                end)
-            end
-        end
-        message = "TELHAS INSTÁVEIS — cuidado com o chão!"
+local function onCheckpoint(player: Player, checkpointIndex: number, position: Vector3)
+    if not RoundManager.IsActive() or not alive[player] then return end
+    if checkpointIndex > (progress[player] or 0) then
+        progress[player] = checkpointIndex
+        checkpoints[player] = position
+        player:SetAttribute("DTF_Progress", checkpointIndex)
+        notify(player, "CHECKPOINT ATIVADO! Já não voltas ao início.")
     end
+end
 
-    if EventService.IsCurrent(token) and RoundManager.IsActive() then
-        for _, player in ipairs(Players:GetPlayers()) do notify(player, message) end
-        publish("EVENTO", 0, message)
+local function onFinish(player: Player)
+    if not RoundManager.IsActive() or not alive[player] or finished[player] then return end
+    alive[player] = nil
+    finished[player] = true
+    table.insert(finishOrder, player)
+    if not winner then
+        winner = player
+        notifyAll("[SFX:Victory] " .. player.DisplayName .. " chegou primeiro! 1.º LUGAR!")
+    else
+        notifyAll(player.DisplayName .. " terminou a corrida em " .. tostring(#finishOrder) .. ".º lugar!")
     end
+    publish("CHEGADA", 0, player.DisplayName .. " terminou a torre!")
 end
 
 PlayerLifecycle.Init({
-    config = Config,
+    config = {LobbyOrigin = Config.LobbyOrigin},
     data = Data,
     sync = sync,
     applyCosmetic = applyCosmetic,
     isParticipant = function(player) return participants[player] == true end,
     isAlive = function(player) return alive[player] == true end,
-    eliminate = eliminate,
+    eliminate = function(player, reason)
+        if RoundManager.IsActive() then
+            onHit(player, reason or "Foste atingido!", true)
+        elseif RoundManager.GetState() == "Countdown" and participants[player] then
+            teleportTo(player, Config.CourseStart)
+        else
+            teleportTo(player, Config.LobbyOrigin)
+        end
+    end,
     onRemoving = function(player)
-        alive[player] = nil
         participants[player] = nil
+        alive[player] = nil
+        finished[player] = nil
+        progress[player] = nil
+        checkpoints[player] = nil
+        skipUsed[player] = nil
+        lastHitAt[player] = nil
+        pendingSkip[player.UserId] = nil
         Economy.Release(player)
-        eliminatedAt[player] = nil
     end,
 })
 
+RequestData.OnServerEvent:Connect(function(player: Player)
+    sync(player)
+end)
 
 Buy.OnServerEvent:Connect(function(player: Player, itemId: any)
     Economy.Purchase(player, itemId)
 end)
 
-Players.PlayerAdded:Connect(PlayerLifecycle.Attach)
+UseEmote.OnServerEvent:Connect(function(player: Player)
+    if participants[player] and alive[player] then
+        notify(player, "Não podes usar emotes enquanto corres.")
+        return
+    end
+    Economy.UseEmote(player)
+end)
+
+local function attachPlayer(player: Player)
+    PlayerLifecycle.Attach(player)
+    local passId = Config.VIPGamePassId or 0
+    if passId > 0 then
+        task.spawn(function()
+            local ok, ownsPass = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, passId)
+            if ok and player.Parent == Players then
+                player:SetAttribute("DTF_VIP", ownsPass == true)
+                applyCosmetic(player)
+            elseif not ok then
+                warn("[DTF] Não foi possível verificar o VIP para", player.UserId)
+            end
+        end)
+    end
+end
+
+Players.PlayerAdded:Connect(attachPlayer)
 Players.PlayerRemoving:Connect(PlayerLifecycle.Release)
-for _, player in ipairs(Players:GetPlayers()) do PlayerLifecycle.Attach(player) end
+for _, player in ipairs(Players:GetPlayers()) do attachPlayer(player) end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, gamePassId, wasPurchased)
+    if wasPurchased and gamePassId == (Config.VIPGamePassId or 0) then
+        player:SetAttribute("DTF_VIP", true)
+        applyCosmetic(player)
+    end
+end)
 
 buildLobby()
 
-local function finishRound(token: number)
-    transition("Results", "FIM DA RONDA", 7, tostring(#alivePlayers()) .. " sobrevivente(s)")
-    EventService.Cleanup()
+local function createPodium(placements: {Player})
+    local names = {}
+    for index = 1, math.min(3, #placements) do
+        table.insert(names, tostring(index) .. ". " .. placements[index].DisplayName)
+    end
+    if #names == 0 then
+        notifyAll("CORRIDA TERMINADA • Ninguém chegou ao portal.")
+    else
+        notifyAll("[SFX:Victory] PÓDIO\n" .. table.concat(names, "  |  "))
+    end
+end
 
-    local survivors = alivePlayers()
-    Economy.AwardRound(token, survivors)
-    task.delay(1.5, function()
-        if RoundManager.IsCurrent(token) and RoundManager.GetState() == "Results" then
-            Economy.AwardRound(token, survivors)
+local function buildPlacements(): {Player}
+    local placements = {}
+    local included: {[Player]: boolean} = {}
+    for _, player in ipairs(finishOrder) do
+        if player.Parent == Players then
+            table.insert(placements, player)
+            included[player] = true
         end
-    end)
-
-    task.wait(7)
-    transition("Cleanup", "A LIMPAR", 0, "A preparar a próxima ronda")
-
-    for player in pairs(participants) do
-        alive[player] = nil
-        participants[player] = nil
     end
 
+    local remaining = {}
+    for player in pairs(participants) do
+        if player.Parent == Players and not included[player] then table.insert(remaining, player) end
+    end
+    table.sort(remaining, function(a, b)
+        local aProgress = progress[a] or 0
+        local bProgress = progress[b] or 0
+        if aProgress == bProgress then
+            local aZ = a.Character and a.Character:GetPivot().Position.Z or 0
+            local bZ = b.Character and b.Character:GetPivot().Position.Z or 0
+            return aZ > bZ
+        end
+        return aProgress > bProgress
+    end)
+    for _, player in ipairs(remaining) do table.insert(placements, player) end
+    return placements
+end
+
+local function cleanupRound(token: number)
+    roundFinishing = true
+    local placements = buildPlacements()
+    createPodium(placements)
+    Economy.AwardPodium(token, placements, participantList(), finishOrder)
+    for _, player in ipairs(Players:GetPlayers()) do sync(player) end
+
+    transition("Results", "PÓDIO", Config.ResultsDuration, winner and ("Vencedor: " .. winner.DisplayName) or "Tempo esgotado")
+    EventService.Cleanup()
+    task.wait(Config.ResultsDuration)
+    transition("Cleanup", "A LIMPAR", 0, "A preparar a próxima corrida")
+
     for _, player in ipairs(Players:GetPlayers()) do
-        local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-        if not humanoid or humanoid.Health <= 0 then
+        participants[player] = nil
+        alive[player] = nil
+        finished[player] = nil
+        progress[player] = nil
+        checkpoints[player] = nil
+        skipUsed[player] = nil
+        if not player.Character or not player.Character:FindFirstChildOfClass("Humanoid") or (player.Character:FindFirstChildOfClass("Humanoid") :: Humanoid).Health <= 0 then
             pcall(function() player:LoadCharacter() end)
         end
         task.spawn(function()
-            task.wait(0.25)
+            task.wait(0.35)
             PlayerLifecycle.Teleport(player, Config.LobbyOrigin)
         end)
         Data.Save(player)
@@ -403,137 +456,159 @@ local function finishRound(token: number)
 
     Arena.Destroy()
     Economy.ForgetRound(token)
-    transition("Waiting", "À ESPERA", 0, "A próxima ronda começa em breve")
+    table.clear(finishOrder)
+    winner = nil
+    roundFinishing = false
+    transition("Waiting", "À ESPERA", 0, "A próxima corrida começa em breve")
+end
+
+local function runRound()
+    local token = RoundManager.BeginRound()
+    EventService.Begin(token)
+    table.clear(participants)
+    table.clear(alive)
+    table.clear(finished)
+    table.clear(progress)
+    table.clear(checkpoints)
+    table.clear(finishOrder)
+    table.clear(skipUsed)
+    table.clear(lastHitAt)
+    winner = nil
+    roundFinishing = false
+
+    local checkpointPart, finishPart = Arena.Build({
+        isAlive = function(player) return RoundManager.IsActive() and alive[player] == true end,
+        notify = notify,
+        notifyAll = notifyAll,
+        onHit = onHit,
+        onCheckpoint = onCheckpoint,
+        onFinish = onFinish,
+    })
+    if not checkpointPart or not finishPart then error("Arena.Build did not return checkpoint and finish parts") end
+
+    local joined = Players:GetPlayers()
+    table.sort(joined, function(a, b) return a.UserId < b.UserId end)
+    local startPosition = Config.CourseStart
+    for index, player in ipairs(joined) do
+        if index > Config.MaxPlayers then break end
+        local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid and humanoid.Health > 0 then
+            participants[player] = true
+            alive[player] = true
+            progress[player] = 0
+            checkpoints[player] = startPosition
+            skipUsed[player] = false
+            pendingSkip[player.UserId] = nil
+            player:SetAttribute("DTF_Progress", 0)
+            local offset = Vector3.new(((index - 1) % 4) * 7 - 10.5, 0, math.floor((index - 1) / 4) * 7 - 3.5)
+            if not PlayerLifecycle.Teleport(player, startPosition + offset) then
+                participants[player] = nil
+                alive[player] = nil
+            end
+        end
+    end
+
+    if #alivePlayers() < Config.MinPlayers then
+        transition("Cleanup", "CORRIDA CANCELADA", 0, "São necessários pelo menos quatro jogadores.")
+        EventService.Cleanup()
+        Arena.Destroy()
+        transition("Waiting", "À ESPERA", 0, "À espera de quatro jogadores")
+        return
+    end
+
+    for seconds = 3, 1, -1 do
+        publish("PREPARA-TE", seconds, "6 fases • 3 minutos • não confies em ninguém")
+        task.wait(1)
+    end
+
+    transition("Active", "CORRIDA", Config.RoundDuration, "Chega ao portal e usa os botões de sabotagem!")
+    for seconds = Config.RoundDuration, 1, -1 do
+        if not RoundManager.IsActive() or #alivePlayers() == 0 then break end
+        publish("CORRIDA", seconds, "Em prova: " .. tostring(#alivePlayers()) .. " • Chegadas: " .. tostring(#finishOrder))
+        task.wait(1)
+    end
+
+    if not roundFinishing then cleanupRound(token) end
 end
 
 local function recoverRound(err: any)
-    warn("[DTF] Round failed; forcing cleanup:", err)
-    local state = RoundManager.GetState()
-    if state == "Countdown" or state == "Active" or state == "Results" then
-        transition("Cleanup", "A RECUPERAR", 0, "A ronda foi terminada por segurança")
+    warn("[DTTF] Erro na corrida; a recuperar:", err)
+    if RoundManager.GetState() ~= "Waiting" and RoundManager.GetState() ~= "Cleanup" then
+        pcall(function() transition("Cleanup", "A RECUPERAR", 0, "A corrida foi terminada por segurança") end)
     end
-
     EventService.Cleanup()
     Arena.Destroy()
-    table.clear(alive)
-    table.clear(participants)
-    table.clear(eliminatedAt)
-
     for _, player in ipairs(Players:GetPlayers()) do
+        participants[player] = nil
+        alive[player] = nil
         task.spawn(function()
-            local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if not humanoid or humanoid.Health <= 0 then
-                pcall(function() player:LoadCharacter() end)
-            end
             task.wait(0.2)
             PlayerLifecycle.Teleport(player, Config.LobbyOrigin)
         end)
     end
-
-    if RoundManager.GetState() == "Cleanup" then
-        transition("Waiting", "À ESPERA", 0, "A ronda anterior foi recuperada")
-    end
+    if RoundManager.GetState() == "Cleanup" then transition("Waiting", "À ESPERA", 0, "A ronda foi recuperada") end
 end
 
-local function startRound()
-    local token = RoundManager.BeginRound()
-    EventService.Begin(token)
-    table.clear(alive)
-    table.clear(participants)
-    table.clear(eliminatedAt)
-
-    Arena.Build()
-    EventService.AddCleanup(function()
-        for _, tile in ipairs(Arena.GetTiles()) do Arena.Safe(tile) end
-    end)
-
-    local players = Players:GetPlayers()
-    for index, player in ipairs(players) do
-        local character = player.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid.Health > 0 then
-            participants[player] = true
-            alive[player] = true
-            local angle = index / math.max(#players, 1) * math.pi * 2
-            PlayerLifecycle.Teleport(player, Config.ArenaOrigin + Vector3.new(math.cos(angle) * 15, 0, math.sin(angle) * 15))
-        end
-    end
-
-    for _, tile in ipairs(Arena.GetTiles()) do
-        EventService.TrackConnection(tile.Touched:Connect(function(hit)
-            if not RoundManager.IsActive() or not tile.Parent or not tile:GetAttribute("Danger") then return end
-            local model = hit:FindFirstAncestorOfClass("Model")
-            local player = model and Players:GetPlayerFromCharacter(model)
-            if not player or not alive[player] then return end
-
-            local root = model:FindFirstChild("HumanoidRootPart")
-            if not root or not root:IsA("BasePart") then return end
-            if (root.Position - tile.Position).Magnitude > tile.Size.Magnitude + 6 then return end
-            local reason = tile:GetAttribute("DangerReason")
-            eliminate(player, type(reason) == "string" and reason or "Piso perigoso!")
-        end))
-    end
-
-    for count = 3, 1, -1 do
-        publish("PREPARA-TE", count, "Não confies no chão")
-        if #alivePlayers() == 0 then break end
-        task.wait(1)
-    end
-
-    if #alivePlayers() < Config.MinPlayers then
-        transition("Cleanup", "RONDA CANCELADA", 0, "Participantes insuficientes")
-        EventService.Cleanup()
-        Arena.Destroy()
-        table.clear(participants)
-        table.clear(alive)
-        transition("Waiting", "À ESPERA", 0, "À espera de jogadores")
+SkipStageRequest.OnServerEvent:Connect(function(player: Player)
+    local productId = Config.SkipStageProductId or 0
+    if productId <= 0 then
+        notify(player, "O produto Pular Fase ainda não está configurado.")
         return
     end
-
-    transition("Active", "SOBREVIVE", Config.RoundDuration, "Sobrevive aos eventos")
-    local untilEvent = Config.EventInterval
-
-    for seconds = Config.RoundDuration, 1, -1 do
-        if not RoundManager.IsActive() or #alivePlayers() <= 1 then break end
-
-        publish("SOBREVIVE", seconds, "Sobrevive aos eventos")
-        untilEvent -= 1
-        if untilEvent <= 0 then
-            untilEvent = Config.EventInterval
-            runRandomEvent(token)
-        end
-        task.wait(1)
+    if not RoundManager.IsActive() or not participants[player] or not alive[player] or skipUsed[player] then
+        notify(player, "Pular Fase só pode ser usado uma vez durante uma corrida.")
+        return
     end
+    if pendingSkip[player.UserId] == RoundManager.GetRoundId() then
+        notify(player, "Já tens um pedido de compra pendente.")
+        return
+    end
+    pendingSkip[player.UserId] = RoundManager.GetRoundId()
+    MarketplaceService:PromptProductPurchase(player, productId)
+end)
 
-    finishRound(token)
+MarketplaceService.ProcessReceipt = function(receiptInfo)
+    if receiptInfo.ProductId ~= (Config.SkipStageProductId or 0) then
+        return Enum.ProductPurchaseDecision.NotProcessedYet
+    end
+    local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+    if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
+    local requestedRound = pendingSkip[player.UserId]
+    pendingSkip[player.UserId] = nil
+    if requestedRound == RoundManager.GetRoundId() and RoundManager.IsActive() and alive[player] and not skipUsed[player] then
+        skipUsed[player] = true
+        local current = player.Character and player.Character:GetPivot().Position or Config.CourseStart
+        local targetZ = math.min(current.Z + 72, 548)
+        teleportTo(player, Vector3.new(0, math.max(12, current.Y), targetZ))
+        notify(player, "PULASTE UMA SECÇÃO! Não podes repetir nesta corrida.")
+    end
+    return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
 task.spawn(function()
     while true do
         while #Players:GetPlayers() < Config.MinPlayers do
-            if RoundManager.GetState() == "Waiting" then publish("À ESPERA", 0, "À espera de " .. Config.MinPlayers .. " jogadores") end
+            publish("À ESPERA", 0, "À espera de " .. tostring(Config.MinPlayers) .. " jogadores")
             task.wait(2)
         end
 
-        transition("Intermission", "INTERVALO", Config.Intermission, "A próxima ronda está quase a começar")
+        transition("Intermission", "INTERVALO", Config.Intermission, "A corrida começa em breve")
         local cancelled = false
         for seconds = Config.Intermission, 1, -1 do
             if #Players:GetPlayers() < Config.MinPlayers then
                 cancelled = true
                 break
             end
-            publish("INTERVALO", seconds, "A próxima ronda está quase a começar")
+            publish("INTERVALO", seconds, "Prepara-te para a torre!")
             task.wait(1)
         end
 
         if cancelled then
             transition("Waiting", "À ESPERA", 0, "À espera de jogadores")
         elseif #Players:GetPlayers() >= Config.MinPlayers then
-            transition("Countdown", "PREPARA-TE", 3, "A ronda vai começar")
-            local ok, err = pcall(startRound)
+            transition("Countdown", "TELEPORTE", 3, "A preparar a torre")
+            local ok, err = pcall(runRound)
             if not ok then recoverRound(err) end
-        else
-            transition("Waiting", "À ESPERA", 0, "À espera de jogadores")
         end
         task.wait(1)
     end

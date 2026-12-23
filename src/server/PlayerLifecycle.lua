@@ -68,7 +68,10 @@ function PlayerLifecycle.Attach(player: Player)
 
     task.spawn(function()
         dependencies.data.Load(player)
-        if player.Parent == Players then dependencies.sync(player) end
+        if player.Parent == Players then
+            dependencies.applyCosmetic(player)
+            dependencies.sync(player)
+        end
     end)
 end
 

@@ -1,57 +1,68 @@
-# DON'T TRUST THE FLOOR
+# DON'T TRUST YOUR FRIEND
 
-Jogo Roblox multiplayer de sobrevivência caótica, escrito em Luau e organizado com [Rojo](https://rojo.space/).
+**Roblox multiplayer obby · Luau · Rojo**
 
-## Estado atual
+Corre contra 4–8 jogadores numa torre de seis fases. Cada secção tem uma sabotagem que pode virar a corrida. Chega ao portal, sobe ao pódio e ganha moedas para cosméticos. Não confies em ninguém.
 
-**V0.2 — fundação em desenvolvimento.** A base inclui lobby, arena procedural 7×7, dez eventos, loja cosmética e HUD. A arquitetura de servidor está a ser separada em serviços e ainda precisa de validação no Roblox Studio.
+## MVP — 6 fases
+
+1. **Ponte Falsa:** botão lateral faz desaparecer as plataformas durante 3 segundos; cooldown de 5 segundos.
+2. **Corredor de Lasers:** lasers móveis; botão acelera-os durante 5 segundos; cooldown de 8 segundos.
+3. **Plataformas Giratórias:** botão inverte o sentido de rotação; cooldown de 5 segundos.
+4. **Escada de Saltos:** onda de choque com aviso visual/sonoro de 1 segundo antes de empurrar jogadores próximos; cooldown de 5 segundos.
+5. **Labirinto de Portas:** botão fecha aleatoriamente uma saída durante 4 segundos; cooldown de 8 segundos.
+6. **Reta Final:** checkpoint intermédio e portal de vitória.
+
+## Ciclo de jogo
+- Espera por pelo menos 4 jogadores.
+- Intervalo automático de 10 segundos.
+- Teleporte dos participantes para a torre e contagem de 3 segundos.
+- Corrida de 180 segundos.
+- Pódio, moedas e vitórias.
+- Regresso ao lobby e reinício automático.
+
+O servidor aceita até 8 participantes por corrida. Define também o limite máximo de jogadores da experiência como **8** nas configurações do Roblox Creator Dashboard.
+
+## Progressão e cosméticos
+- Leaderstats: `Vitórias` e `Moedas`.
+- DataStore para guardar moedas, vitórias, itens adquiridos e cosmético equipado em servidores publicados.
+- Loja de moedas: rastos, aura, título e emotes.
+- Sem vantagens de velocidade, salto ou imunidade na loja.
+- VIP cosmético e Developer Product de Pular Fase têm IDs configuráveis, mas começam desativados (`0`). Não são compras ativas no MVP.
+
+## Setup local
+1. Abrir PowerShell na raiz do projeto.
+2. Executar `rojo serve default.project.json`.
+3. No Roblox Studio, abrir uma place Baseplate e ligar o plugin Rojo ao servidor local.
+4. Abrir **View → Explorer** e **View → Output**.
+5. Ir a **Test → Clients and Servers**, selecionar **4 players** e carregar em **Start**.
+6. Aguardar o intervalo de 10 segundos, a contagem decrescente e o teleporte.
+7. Testar as seis fases, o pódio, leaderstats e loja.
+
+**Nota sobre dados:** no Roblox Studio os perfis são temporários e não são guardados. O DataStore só persiste em servidores publicados. Não é necessário publicar para testar a mecânica.
 
 ## Estrutura
+- `src/shared/Config.lua` — regras, preços, IDs opcionais e sons.
+- `src/server/Main.server.lua` — ciclo de jogo, autoridade e recompensas.
+- `src/server/ArenaService.lua` — torre, seis fases, botões e obstáculos.
+- `src/server/RoundManager.lua` — máquina de estados.
+- `src/server/EventService.lua` — ligações, tarefas agendadas e limpeza.
+- `src/server/PlayerLifecycle.lua` — jogadores, respawn e teleporte.
+- `src/server/DataService.lua` — perfis e DataStore.
+- `src/server/EconomyService.lua` — moedas, pódio, loja e emotes.
+- `src/client/HUD.client.lua` — HUD, sons, loja e títulos no chat.
+- `docs/TEST-PLAN-MVP-0.3.md` — validação obrigatória em Studio.
 
-- `src/shared/Config.lua`: configuração e catálogo.
-- `src/server/Main.server.lua`: orquestração do jogo e ciclo de vida dos jogadores.
-- `src/server/RoundManager.lua`: máquina de estados e identificador de ronda.
-- `src/server/EventService.lua`: tarefas, ligações e efeitos temporários com cleanup por ronda.
-- `src/server/EconomyService.lua`: rate-limit de compras e recompensas idempotentes.
-- `src/server/PlayerLifecycle.lua`: entrada/saída, CharacterAdded, respawn e teleporte seguro.
-- `src/server/DataService.lua`: perfis, sanitização e persistência.
-- `src/server/ArenaService.lua`: geração, estado e destruição da arena.
-- `src/client/HUD.client.lua`: interface.
-- `docs/ARCHITECTURE-V0.2.md`: estados, contratos internos e invariantes.
-- `docs/TEST-PLAN-V0.2.md`: plano de validação manual no Roblox Studio.
-- `default.project.json`: mapeamento Rojo.
+## Estado de validação
+Código atualizado na branch de desenvolvimento. **Ainda não certificado como livre de erros nem testado com quatro clientes locais.** A validação no Roblox Studio e o ajuste fino de física/colisões continuam obrigatórios antes de publicar.
 
-## Fundação V0.2
+## Acessibilidade visual e sensorial
+- A informação importante não depende apenas da cor: botões têm nomes e instruções textuais; fases, lasers, saídas, checkpoints e meta têm etiquetas de alto contraste.
+- As duas saídas do labirinto apresentam o estado por texto (`ABERTA` / `BLOQUEADA`).
+- O HUD inclui um menu de acessibilidade com alto contraste, texto maior, movimento reduzido e som ligado/desligado.
+- Alto contraste e movimento reduzido estão ativos por omissão.
+- O movimento reduzido oculta os efeitos decorativos da onda de choque e evita a animação de desaparecimento gradual das notificações; a mensagem visual e a lógica do jogo mantêm-se.
+- Não são usados flashes estroboscópicos, alternâncias rápidas de cor ou tremores de câmara. Os efeitos de jogo não devem piscar.
+- As cores são complementares à forma, ao texto e ao estado dos objetos; não são o único meio de identificar perigos ou objetivos.
 
-O ciclo de ronda usa os estados `Waiting → Intermission → Countdown → Active → Results → Cleanup`. O servidor congela os participantes no início da ronda; entradas a meio ficam como espectadores e um respawn não reinscreve um jogador. Callbacks de eventos usam o token da ronda e são invalidados no cleanup. As propriedades temporárias dos Humanoids são restauradas e as ligações `Touched` são desligadas.
-
-Os nomes e payloads dos RemoteEvents existentes mantêm-se: `State`, `Notify`, `Data` e `Buy`.
-
-## Segurança e persistência
-
-O cliente não define saldo, preço, vitória ou eliminação. O servidor valida o item, saldo e frequência de compras. O DataStore usa `UpdateAsync`, retries limitados, sanitização por catálogo e bloqueia gravações quando o carregamento falha. A versão dirty impede que uma gravação bem-sucedida apague alterações locais feitas enquanto o pedido estava em curso. Se um jogador sair após falhas de gravação, o snapshot fica em memória para novas tentativas e é recuperado antes de carregar uma nova sessão no mesmo servidor.
-
-**Limitação importante:** `UpdateAsync` não substitui session locking. Duas sessões simultâneas do mesmo utilizador ainda podem sobrescrever progresso. A recuperação de gravações após saída do jogador também necessita de testes e estratégia de produção. Não lançar com tráfego significativo antes de implementar locking e recuperação de sessão.
-
-## Instalação e testes
-
-1. Instala Roblox Studio e Rojo (plugin e CLI).
-2. Clona este repositório e executa `rojo serve` na raiz.
-3. Liga o plugin Rojo no Studio e sincroniza `default.project.json`.
-4. Publica como experiência privada para testes.
-5. Ativa **Enable Studio Access to API Services** apenas num ambiente de teste.
-6. Testa em **Test → Start** com pelo menos dois jogadores.
-
-### Checklist antes de integrar/publicar
-
-- [ ] Validar sintaxe e tipos Luau no Roblox Studio.
-- [ ] Testar 2, 8 e 16 jogadores.
-- [ ] Testar entrada/saída durante Intermission, Countdown e Active.
-- [ ] Testar morte, reset e respawn durante uma ronda.
-- [ ] Forçar fim de ronda durante cada evento e confirmar cleanup.
-- [ ] Confirmar restauro de WalkSpeed, JumpPower, cores e plataformas.
-- [ ] Testar compras inválidas, repetidas e saldo insuficiente.
-- [ ] Testar falhas de DataStore, gravações concorrentes e reentrada.
-- [ ] Testar mobile, PC e comando.
-
-O código ainda não foi executado no motor Roblox nesta fase. Não está declarado pronto para produção e o PR deve permanecer em draft até à validação no Studio.
+**Limite:** estas medidas reduzem algumas barreiras e estímulos visuais, mas não garantem ausência de risco para pessoas com epilepsia fotossensível. A experiência ainda exige testes de acessibilidade com jogadores e em vários ecrãs.

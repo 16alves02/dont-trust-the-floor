@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local PlayerLifecycle = {}
 local dependencies: any = nil
 local characterConnections: {[Player]: RBXScriptConnection} = {}
+local attached: {[Player]: boolean} = {}
 
 function PlayerLifecycle.Init(config: any)
     dependencies = config
@@ -47,15 +48,22 @@ local function handleCharacter(player: Player, character: Model, wasParticipantW
     if player.Parent ~= Players or player.Character ~= character then return end
     dependencies.applyCosmetic(player)
 
-    if wasParticipantWhenAdded and dependencies.isParticipant(player) and dependencies.isAlive(player) then
-        dependencies.eliminate(player, "Respawn durante a ronda: eliminado.", false)
-    end
+    local respawnedInRace = wasParticipantWhenAdded
+        and dependencies.isParticipant(player)
+        and dependencies.isAlive(player)
 
-    -- Um CharacterAdded nunca reinscreve o jogador como participante.
-    PlayerLifecycle.Teleport(player, dependencies.config.LobbyOrigin)
+    if respawnedInRace then
+        -- O servidor aplica o retorno ao último checkpoint; o jogador não é reinscrito.
+        dependencies.eliminate(player, "Perdeste uma vida! Regressaste ao checkpoint.", false)
+    else
+        -- Jogadores que entram a meio da ronda ficam no lobby até à próxima partida.
+        PlayerLifecycle.Teleport(player, dependencies.config.LobbyOrigin)
+    end
 end
 
 function PlayerLifecycle.Attach(player: Player)
+    if attached[player] then return end
+    attached[player] = true
     characterConnections[player] = player.CharacterAdded:Connect(function(character)
         local wasParticipant = dependencies.isParticipant(player) and dependencies.isAlive(player)
         task.spawn(handleCharacter, player, character, wasParticipant)
@@ -68,7 +76,10 @@ function PlayerLifecycle.Attach(player: Player)
 
     task.spawn(function()
         dependencies.data.Load(player)
-        if player.Parent == Players then dependencies.sync(player) end
+        if player.Parent == Players then
+            dependencies.applyCosmetic(player)
+            dependencies.sync(player)
+        end
     end)
 end
 
@@ -76,6 +87,7 @@ function PlayerLifecycle.Release(player: Player)
     local connection = characterConnections[player]
     if connection and connection.Connected then connection:Disconnect() end
     characterConnections[player] = nil
+    attached[player] = nil
 
     dependencies.onRemoving(player)
     dependencies.data.Release(player)

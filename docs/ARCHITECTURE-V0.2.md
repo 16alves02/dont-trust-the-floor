@@ -1,84 +1,134 @@
-# V0.2 — Arquitetura do servidor
+# MVP 0.4 — Arquitetura técnica
 
 ## Objetivo
+Um obby competitivo para 4–8 jogadores, com uma corrida de 180 segundos numa torre de seis fases. O servidor controla o estado, os participantes, as sabotagens, o progresso, a ordem de chegada e as recompensas. O cliente apresenta interface, sons e pedidos de interação.
 
-Substituir o booleano global de ronda e tarefas temporárias soltas por um ciclo de vida explícito, com autoridade do servidor, invalidação de callbacks e cleanup determinístico. Esta fase não acrescenta eventos nem altera o contrato público do HUD.
+## Estrutura Rojo
 
-## Máquina de estados
+```text
+ReplicatedStorage
+└── Shared
+    └── Config.lua
 
-Transições permitidas:
+ServerScriptService
+└── Server
+    ├── Main.server.lua
+    ├── RoundManager.lua
+    ├── ArenaService.lua
+    ├── EventService.lua
+    ├── PlayerLifecycle.lua
+    ├── DataService.lua
+    └── EconomyService.lua
+
+StarterPlayer
+└── StarterPlayerScripts
+    └── Client
+        └── HUD.client.lua
+```
+
+## Ciclo de partida
 
 `Waiting → Intermission → Countdown → Active → Results → Cleanup → Waiting`
 
-Transições de recuperação:
-- `Intermission → Waiting` se deixar de haver jogadores suficientes.
-- `Countdown → Cleanup` se a ronda perder todos os participantes antes de começar.
-- Qualquer falha durante uma ronda deve conduzir a `Cleanup`, nunca deixar a arena ou os efeitos ativos.
+- Waiting: aguarda 4 jogadores.
+- Intermission: 10 segundos.
+- Countdown: torre construída e participantes teletransportados; contagem de 3 segundos.
+- Active: corrida de 180 segundos, ou até todos terminarem/saírem.
+- Results: pódio e recompensas durante 10 segundos.
+- Cleanup: eventos, ligações e arena são removidos; jogadores regressam ao lobby.
 
-O `RoundManager` é a única fonte de verdade para o estado e para o identificador monotónico da ronda. Cada ronda recebe um token. Callbacks assíncronos só podem executar se o token continuar atual e o estado continuar `Active`.
+## Responsabilidades
 
-## Responsabilidades e APIs
+### Main.server.lua
+- Cria remotes: `State`, `Notify`, `Data`, `RequestData`, `Buy`, `UseEmote`, `SkipStageRequest`.
+- Cria o lobby e remove o Baseplate/SpawnLocation do template para permitir quedas reais.
+- Congela a lista de participantes no início da corrida.
+- Mantém estado de vivos, checkpoints, chegadas, pódio e pedidos de skip.
+- Valida o ciclo e coordena recompensas e salvaguardas de recuperação.
 
-### Main.server.lua — orquestração
-- Cria remotes com os mesmos nomes: `State`, `Notify`, `Data`, `Buy`.
-- Coordena serviços e mantém o payload de estado compatível com o HUD.
-- Não mantém um segundo booleano `roundActive`.
+### RoundManager.lua
+- Fonte única de verdade para estados e identificador monotónico da ronda.
+- Valida transições e fornece `BeginRound`, `IsActive`, `GetState` e `GetRoundId`.
 
-### RoundManager
-- `Transition(nextState, time, extra)`: valida transições.
-- `BeginRound()`: incrementa e devolve o token.
-- `IsCurrent(token)`, `IsActive()`, `GetState()`.
-- Estados: Waiting, Intermission, Countdown, Active, Results, Cleanup.
+### ArenaService.lua
+Constrói e destrói a torre:
+1. Ponte Falsa: plataformas desaparecem 3 segundos; cooldown 5.
+2. Lasers: lasers móveis; botão acelera-os; cooldown 8. Deteção de contacto por consulta espacial do servidor.
+3. Plataformas Giratórias: botão inverte rotação; cooldown 5.
+4. Escada/Onda de Choque: aviso visual/sonoro de 1 segundo e impulso radial; cooldown 5.
+5. Labirinto: uma saída fecha 4 segundos; cooldown 8.
+6. Reta Final: checkpoint intermédio e portal.
 
-### EventService
-- `Begin(token)`: inicia o âmbito de efeitos da ronda.
-- `Delay(seconds, callback)`: callback condicionado ao token e ao estado Active.
-- `TrackConnection(connection)`: regista ligações de duração limitada à ronda.
-- `SetHumanoidProperty(humanoid, property, value)`: guarda o valor original uma vez e restaura-o no cleanup.
-- `Cleanup()`: invalida primeiro o token, cancela tarefas rastreadas, desliga ligações e restaura propriedades.
+### EventService.lua
+- Ligações e tarefas limitadas ao token da ronda.
+- Invalida callbacks antes de cleanup.
+- Desliga ligações, cancela tarefas e restaura propriedades temporárias.
 
-### ArenaService
-- Continua responsável pela criação, estado e destruição das plataformas.
-- A destruição da arena cancela quedas/tweens pendentes e é o limite final de vida das plataformas de uma ronda.
+### PlayerLifecycle.lua
+- Uma ligação CharacterAdded por jogador.
+- Carrega perfil e aplica cosméticos.
+- Respawn durante a corrida devolve ao checkpoint; entradas a meio ficam no lobby.
+- Teleportes validam personagem, Humanoid e HumanoidRootPart.
 
-### PlayerLifecycle
-- O módulo gere ligações CharacterAdded, carregamento de perfil, respawn e teleporte validado; Main fornece os callbacks de estado.
-- A lista de participantes é congelada no início da ronda.
-- Entradas durante Countdown/Active/Results são espectadores e ficam no lobby.
-- Uma morte ou reset remove o jogador da lista de vivos; um respawn nunca o reinscreve.
-- Saídas removem imediatamente referências de participantes, vivos e rate-limit.
-- Teleportes usam `Character:PivotTo` apenas depois de validar personagem e HumanoidRootPart.
+### EconomyService.lua
+- Compras validadas no servidor e com debounce.
+- Emotes limitados por cooldown.
+- Recompensas de participação, pódio e conclusão idempotentes por jogador/ronda.
 
-### Economy / Shop
-- Compras validadas no servidor, com debounce por jogador.
-- Recompensas atribuídas a partir de um snapshot de sobreviventes e uma chave (round token, UserId), no máximo uma vez.
-- O cliente nunca determina preço, saldo ou recompensa.
+### DataService.lua
+- Perfil: moedas, vitórias, itens possuídos e item equipado.
+- UpdateAsync, retries e dirty-state.
+- Em Studio, perfis temporários em memória; não há chamadas ao DataStore.
+- Em servidores publicados, os dados são persistidos.
+- Não existe session locking distribuído; é obrigatório antes de escalar a economia para produção.
 
-### DataService
-- `UpdateAsync` e retries limitados já existem na base anterior.
-- V0.2 protege alterações concorrentes durante uma gravação local com versão de dirty state e mantém snapshots pendentes em memória para retry/reentrada no mesmo servidor.
-- O callback UpdateAsync não é session locking. Duas sessões simultâneas continuam a exigir um mecanismo de lock antes de produção.
+### HUD.client.lua
+- Timer, fase, moedas, vitórias e loja.
+- Pedido inicial de perfil para evitar perder o primeiro RemoteEvent.
+- Notificações globais e sons configurados.
+- Títulos no chat moderno e botão de emote.
+- Botão de Pular Fase só aparece se existir um Developer Product ID válido.
+
+## Economia e monetização
+- Moedas e vitórias nunca são aceites do cliente; o servidor calcula tudo.
+- Loja de moedas só contém cosméticos.
+- VIPGamePassId e SkipStageProductId começam a zero.
+- VIP é cosmético. Pular Fase permanece desativado por conflito com o princípio de não pay-to-win.
+
+## Remotes e payloads
+
+- `State`: fase, tempo, ronda, jogadores, vivos, chegadas e texto auxiliar.
+- `Notify`: mensagem textual; prefixos `[SFX:Alert]`, `[SFX:Fall]`, `[SFX:Explosion]` e `[SFX:Victory]` indicam o som local.
+- `Data`: moedas, vitórias, itens possuídos, item equipado e catálogo.
+- `RequestData`: pedido do cliente para sincronizar o perfil inicial.
+- `Buy`: pedido de compra/equipamento de cosmético.
+- `UseEmote`: pedido de emote, validado pelo servidor.
+- `SkipStageRequest`: pedido de Developer Product; desativado enquanto o ID for zero.
 
 ## Invariantes
-
-1. Só `RoundManager` altera o estado da ronda.
-2. Só jogadores marcados como vivos e participantes podem ser eliminados ou receber recompensa.
-3. Um callback de evento não atua depois de o token ser invalidado.
-4. Cada efeito temporário regista o seu restauro antes de alterar propriedades.
-5. Cada participante recebe no máximo uma recompensa por ronda.
-6. Falha de carregamento de perfil bloqueia gravações desse perfil.
-7. Nenhum jogador que entre ou faça respawn a meio da ronda passa a participante.
-
-## Compatibilidade
-
-O HUD continua a receber:
-- `State`: `{Phase, Time, Round, Players, Alive, Extra}`
-- `Notify`: mensagem textual
-- `Data`: `{Coins, Wins, Owned, Equipped, Shop}`
-- `Buy`: ID do item
-
-Os nomes e os payloads acima não devem mudar nesta fase.
+1. Só RoundManager altera o estado da ronda.
+2. Só participantes vivos interagem com sabotagens.
+3. O servidor valida proximidade e cooldown dos botões.
+4. Callbacks de eventos não atuam depois de invalidado o token.
+5. Cada participante recebe uma recompensa de participação no máximo uma vez por ronda.
+6. Compras e recompensas são calculadas no servidor.
+7. Perfil com falha de carregamento não é gravado sobre dados existentes.
+8. Entradas tardias e respawns não criam novos participantes.
 
 ## Limites de validação
+- Não foi executado Luau Analyzer nesta atualização.
+- Não foram executados testes Roblox Studio com 4 ou 8 clientes.
+- A geometria, a física das plataformas giratórias, as colisões dos lasers, os sons e os controlos mobile/gamepad exigem validação local.
+- DataStore deve ser testado num servidor privado publicado; Studio usa perfis temporários.
+- Session locking continua pendente antes de produção.
 
-A revisão estática e a consistência dos contratos não substituem Roblox Studio. Testes com servidor local e 2/8/16 jogadores, respawn, saída durante evento, DataStore e dispositivos continuam obrigatórios antes de retirar o draft ou integrar em main.
+## Acessibilidade visual e sensorial
+- A informação importante não depende apenas da cor: botões têm nomes e instruções textuais; fases, lasers, saídas, checkpoints e meta têm etiquetas de alto contraste.
+- As duas saídas do labirinto apresentam o estado por texto (`ABERTA` / `BLOQUEADA`).
+- O HUD inclui um menu de acessibilidade com alto contraste, texto maior, movimento reduzido e som ligado/desligado.
+- Alto contraste e movimento reduzido estão ativos por omissão.
+- O movimento reduzido oculta os efeitos decorativos da onda de choque e evita a animação de desaparecimento gradual das notificações; a mensagem visual e a lógica do jogo mantêm-se.
+- Não são usados flashes estroboscópicos, alternâncias rápidas de cor ou tremores de câmara. Os efeitos de jogo não devem piscar.
+- As cores são complementares à forma, ao texto e ao estado dos objetos; não são o único meio de identificar perigos ou objetivos.
+
+**Limite:** estas medidas reduzem algumas barreiras e estímulos visuais, mas não garantem ausência de risco para pessoas com epilepsia fotossensível. A experiência ainda exige testes de acessibilidade com jogadores e em vários ecrãs.

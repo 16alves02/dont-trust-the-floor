@@ -41,9 +41,11 @@ Config.Items = {
 	lantern = { name = "Lantern", description = "A warm light for paths and the lighthouse.", maxStack = 99 },
 	copper = { name = "Copper", description = "Warm metal from Verdant Reach veins.", maxStack = 999 },
 	herb = { name = "Verdant Herb", description = "Fragrant leaves from the Reach.", maxStack = 999 },
+	shell = { name = "Shell", description = "A keepsake from the shore. Collectors love them.", maxStack = 999 },
+	fish = { name = "Fish", description = "Caught off the dock at golden hour.", maxStack = 99 },
 } :: { [string]: ItemDef }
 
-Config.ItemOrder = { "driftwood", "stone", "fiber", "plank", "rope", "brick", "lantern", "copper", "herb" }
+Config.ItemOrder = { "driftwood", "stone", "fiber", "plank", "rope", "brick", "lantern", "copper", "herb", "shell", "fish" }
 
 -- Resources that can be gathered from world nodes, and how much one gather gives.
 Config.GatherYield = {
@@ -52,6 +54,7 @@ Config.GatherYield = {
 	fiber = 2,
 	copper = 2,
 	herb = 2,
+	shell = 1,
 } :: { [string]: number }
 
 Config.Recipes = {
@@ -106,6 +109,20 @@ Config.Structures = {
 		footprint = 3,
 		height = 4,
 	},
+	campfire = {
+		name = "Campfire",
+		description = "A warm place to sit with visiting wayfarers.",
+		cost = { stone = 4, driftwood = 3 },
+		footprint = 3,
+		height = 2,
+	},
+	shellChime = {
+		name = "Shell Chime",
+		description = "Shells that sing when the sea breeze passes.",
+		cost = { shell = 5, rope = 1 },
+		footprint = 1,
+		height = 6,
+	},
 	fence = {
 		name = "Fence",
 		description = "A short driftwood fence.",
@@ -115,7 +132,7 @@ Config.Structures = {
 	},
 } :: { [string]: StructureDef }
 
-Config.StructureOrder = { "workbench", "chest", "lanternPost", "pathStone", "fence", "garden", "fountain" }
+Config.StructureOrder = { "workbench", "chest", "lanternPost", "pathStone", "fence", "garden", "fountain", "campfire", "shellChime" }
 
 -- Lighthouse restoration stages. Stage 0 is the broken lighthouse.
 Config.LighthouseStages = {

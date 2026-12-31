@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("WayfarerShared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -26,6 +27,26 @@ local Remotes = ReplicatedStorage:WaitForChild("WayfarerRemotes")
 local function remote(name)
 	return Remotes:WaitForChild(name)
 end
+
+-- Safe waiting platform: characters spawn here, never in the void,
+-- while their island loads. Teleported home as soon as it is ready.
+local waiting = Instance.new("Part")
+waiting.Name = "WaitingPlatform"
+waiting.Size = Vector3.new(40, 2, 40)
+waiting.Position = Vector3.new(0, 8, 300)
+waiting.Anchored = true
+waiting.Color = Color3.fromRGB(244, 231, 205)
+waiting.Material = Enum.Material.Sand
+waiting.Parent = Workspace
+local spawnLocation = Instance.new("SpawnLocation")
+spawnLocation.Name = "WayfarerSpawn"
+spawnLocation.Size = Vector3.new(10, 1, 10)
+spawnLocation.Position = Vector3.new(0, 9.6, 300)
+spawnLocation.Anchored = true
+spawnLocation.Neutral = true
+spawnLocation.Transparency = 0.4
+spawnLocation.Color = Color3.fromRGB(38, 166, 154)
+spawnLocation.Parent = Workspace
 
 -- Golden-hour art direction: warm sun, soft sea fog, gentle bloom.
 Lighting.ClockTime = 16.7
@@ -775,7 +796,11 @@ local function onPlayerAdded(player)
 		return
 	end
 	pending[player] = true
-	local loaded = dataService:load(player)
+	-- Studio playtests start instantly on a temporary profile; real
+	-- servers always load from DataStore.
+	local loaded = if RunService:IsStudio()
+		then { profile = Profile.default(Config.ItemOrder), canSave = false, reason = "studio", lockToken = nil }
+		else dataService:load(player)
 	pending[player] = nil
 	if not player:IsDescendantOf(Players) then
 		-- Left during load: release the lock, build nothing, leak nothing.
@@ -850,7 +875,7 @@ local function onPlayerAdded(player)
 	end
 
 	local function teleportHome()
-		for _ = 1, 25 do
+		for _ = 1, 100 do
 			if sessions[player] ~= session then
 				return
 			end

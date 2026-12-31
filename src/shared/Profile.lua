@@ -12,6 +12,11 @@ export type ProfileData = {
 	placements: { { id: string, structureId: string, x: number, z: number, rotation: number } },
 	allowVisits: boolean,
 	allowHelp: boolean,
+	discoveries: { [string]: boolean },
+	claimedMissions: { [string]: boolean },
+	ownedCosmetics: { [string]: boolean },
+	equippedCosmetic: string?,
+	processedReceipts: { string },
 	stats: { gathered: number, crafted: number, built: number, restored: number },
 }
 
@@ -32,12 +37,17 @@ function Profile.default(itemIds: { string }): ProfileData
 		inventory[itemId] = 0
 	end
 	return {
-		version = 1,
+		version = 2,
 		inventory = inventory,
 		lighthouseStage = 0,
 		placements = {},
 		allowVisits = true,
 		allowHelp = false,
+		discoveries = {},
+		claimedMissions = {},
+		ownedCosmetics = {},
+		equippedCosmetic = nil,
+		processedReceipts = {},
 		stats = { gathered = 0, crafted = 0, built = 0, restored = 0 },
 	}
 end
@@ -52,7 +62,8 @@ function Profile.sanitize(
 	structureIds: { [string]: any },
 	maxPlacements: number,
 	buildBounds: number,
-	maxStage: number
+	maxStage: number,
+	validIds: { [string]: { [string]: any } }?
 ): ProfileData
 	local profile = Profile.default(itemIds)
 	if type(raw) ~= "table" then
@@ -60,7 +71,7 @@ function Profile.sanitize(
 	end
 
 	-- Migration hook: version 0/absent profiles only had inventory + stage.
-	profile.version = 1
+	profile.version = 2
 
 	if type(raw.inventory) == "table" then
 		for _, itemId in itemIds do
@@ -110,6 +121,38 @@ function Profile.sanitize(
 					z = entry.z,
 					rotation = rotation,
 				})
+			end
+		end
+	end
+
+	if validIds then
+		local function cleanSet(rawSet: any, valid: { [string]: any }?): { [string]: boolean }
+			local out: { [string]: boolean } = {}
+			if type(rawSet) == "table" and valid then
+				for id, value in rawSet do
+					if value == true and type(id) == "string" and valid[id] ~= nil then
+						out[id] = true
+					end
+				end
+			end
+			return out
+		end
+		profile.discoveries = cleanSet(raw.discoveries, validIds.discoveries)
+		profile.claimedMissions = cleanSet(raw.claimedMissions, validIds.missions)
+		profile.ownedCosmetics = cleanSet(raw.ownedCosmetics, validIds.cosmetics)
+		if
+			type(raw.equippedCosmetic) == "string"
+			and profile.ownedCosmetics[raw.equippedCosmetic]
+		then
+			profile.equippedCosmetic = raw.equippedCosmetic
+		end
+		if type(raw.processedReceipts) == "table" then
+			local seen: { [string]: boolean } = {}
+			for _, id in raw.processedReceipts do
+				if type(id) == "string" and #id > 0 and #id <= 128 and not seen[id] and #profile.processedReceipts < 200 then
+					seen[id] = true
+					table.insert(profile.processedReceipts, id)
+				end
 			end
 		end
 	end

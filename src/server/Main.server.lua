@@ -14,6 +14,9 @@ local Shared = ReplicatedStorage:WaitForChild("WayfarerShared")
 local Config = require(Shared:WaitForChild("Config"))
 local Logic = require(Shared:WaitForChild("Logic"))
 local Profile = require(Shared:WaitForChild("Profile"))
+local Catalog = require(Shared:WaitForChild("Catalog"))
+local Commerce = require(Shared:WaitForChild("Commerce"))
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local WorldService = require(script.Parent:WaitForChild("WorldService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -46,7 +49,8 @@ local function sanitize(raw)
 		Config.Structures,
 		Config.MaxPlacements,
 		Config.BuildBounds,
-		#Config.LighthouseStages
+		#Config.LighthouseStages,
+		{ discoveries = Config.Discoveries, missions = Config.Missions, cosmetics = Catalog.Cosmetics }
 	)
 end
 
@@ -129,6 +133,11 @@ local function stateFor(player)
 		placementCount = #profile.placements,
 		canSave = session.canSave,
 		directory = directory(),
+		stats = profile.stats,
+		discoveries = profile.discoveries,
+		claimedMissions = profile.claimedMissions,
+		ownedCosmetics = profile.ownedCosmetics,
+		equippedCosmetic = profile.equippedCosmetic,
 	}
 end
 
@@ -162,6 +171,10 @@ end
 -- Gameplay actions -----------------------------------------------------------
 
 local function canInteractWithIsland(actor, island)
+	if island.isExpedition then
+		local actorSession = sessions[actor]
+		return actorSession ~= nil and actorSession.profile.lighthouseStage >= Config.Expedition.unlockStage
+	end
 	local ownerSession = sessions[island.owner]
 	if not ownerSession then
 		return false
@@ -265,10 +278,34 @@ local function onDock(player, _island)
 	remote("OpenVisits"):FireClient(player)
 end
 
-local function onDiscover(player, _island, title, text)
+local function onDiscover(player, island, discoveryId)
 	local session = sessions[player]
-	if session and not rateLimited(session, "discover") then
-		notify(player, title .. " — " .. text)
+	if not session or rateLimited(session, "discover") then
+		return
+	end
+	local def = Config.Discoveries[discoveryId]
+	if not def then
+		return
+	end
+	if session.profile.discoveries[discoveryId] then
+		notify(player, def.title .. " — " .. def.text)
+		return
+	end
+	session.profile.discoveries[discoveryId] = true
+	for itemId, amount in def.reward do
+		Logic.add(session.profile.inventory, itemId, amount, Config.Items[itemId].maxStack)
+	end
+	notify(player, "Journal: " .. def.title .. " — " .. def.text)
+	pushState(player)
+end
+
+local expeditionIsland = nil
+local function onExpeditionReturn(player)
+	local session = sessions[player]
+	local root = characterRoot(player)
+	if session and root then
+		root.CFrame = session.island.dockCFrame
+		session.currentOwnerId = player.UserId
 	end
 end
 
@@ -435,6 +472,118 @@ remote("VisitIsland").OnServerInvoke = function(player, targetUserId)
 	}
 end
 
+remote("SailExpedition").OnServerInvoke = function(player)
+	local session = sessions[player]
+	if not session or rateLimited(session, "expedition") then
+		return { ok = false, code = "rate_limited" }
+	end
+	if session.profile.lighthouseStage < Config.Expedition.unlockStage then
+		return {
+			ok = false,
+			code = "locked",
+			message = "Restore the lighthouse base first. Then the Reach route opens.",
+		}
+	end
+	local root = characterRoot(player)
+	if not root or not expeditionIsland then
+		return { ok = false, code = "no_character" }
+	end
+	root.CFrame = expeditionIsland.dockCFrame
+	session.currentOwnerId = 0
+	return { ok = true, code = "ok", message = "You sailed to Verdant Reach. Copper and herbs grow here." }
+end
+
+local function missionProgress(session, mission)
+	if mission.kind == "discoveries" then
+		local count = 0
+		for _ in session.profile.discoveries do
+			count += 1
+		end
+		return count
+	elseif mission.kind == "lighthouseStage" then
+		return session.profile.lighthouseStage
+	else
+		return session.profile.stats[mission.kind] or 0
+	end
+end
+
+remote("ClaimMission").OnServerInvoke = function(player, missionId)
+	local session = sessions[player]
+	if not session or rateLimited(session, "mission") then
+		return { ok = false, code = "rate_limited" }
+	end
+	if type(missionId) ~= "string" or not Config.Missions[missionId] then
+		return { ok = false, code = "unknown_mission" }
+	end
+	if session.profile.claimedMissions[missionId] then
+		return { ok = false, code = "already_claimed" }
+	end
+	local mission = Config.Missions[missionId]
+	if missionProgress(session, mission) < mission.target then
+		return { ok = false, code = "incomplete", message = "Mission not complete yet: " .. mission.title }
+	end
+	session.profile.claimedMissions[missionId] = true
+	for itemId, amount in mission.reward do
+		Logic.add(session.profile.inventory, itemId, amount, Config.Items[itemId].maxStack)
+	end
+	if mission.grantsCosmetic then
+		session.profile.ownedCosmetics[mission.grantsCosmetic] = true
+	end
+	pushState(player)
+	return { ok = true, code = "ok", message = "Mission complete: " .. mission.title }
+end
+
+remote("EquipCosmetic").OnServerInvoke = function(player, cosmeticId)
+	local session = sessions[player]
+	if not session or rateLimited(session, "cosmetic") then
+		return { ok = false, code = "rate_limited" }
+	end
+	if cosmeticId == nil then
+		session.profile.equippedCosmetic = nil
+		pushState(player)
+		return { ok = true, code = "ok" }
+	end
+	if type(cosmeticId) ~= "string" or not Catalog.Cosmetics[cosmeticId] then
+		return { ok = false, code = "unknown_cosmetic" }
+	end
+	if not session.profile.ownedCosmetics[cosmeticId] then
+		return { ok = false, code = "not_owned", message = "You do not own that yet." }
+	end
+	session.profile.equippedCosmetic = cosmeticId
+	pushState(player)
+	return { ok = true, code = "ok", message = "Equipped " .. Catalog.Cosmetics[cosmeticId].name .. "." }
+end
+
+-- Commerce: developer product receipts. The allowlist is empty until real
+-- products are created in Creator Dashboard and approved by the owner, so
+-- every receipt currently returns NotProcessedYet and grants nothing.
+MarketplaceService.ProcessReceipt = function(receiptInfo)
+	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	local session = player and sessions[player]
+	if not session then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local decision = Commerce.decide(
+		session.profile,
+		receiptInfo,
+		player.UserId,
+		Catalog.ProductAllowlist,
+		Catalog.Cosmetics
+	)
+	if decision.action == "already_processed" then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	if decision.action ~= "grant" then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	Commerce.applyGrant(session.profile, receiptInfo, decision.cosmeticId)
+	if session.canSave and not dataService:save(player, session, false) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	pushState(player)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
 -- Player lifecycle -----------------------------------------------------------
 
 local callbacks = {
@@ -442,7 +591,14 @@ local callbacks = {
 	onRestore = onRestore,
 	onDock = onDock,
 	onDiscover = onDiscover,
+	onExpeditionReturn = onExpeditionReturn,
 }
+
+expeditionIsland = WorldService.buildExpedition(
+	islandsFolder,
+	Vector3.new(Config.Expedition.origin.x, Config.Expedition.origin.y, Config.Expedition.origin.z),
+	callbacks
+)
 
 local function onPlayerAdded(player)
 	local loaded = dataService:load(player)

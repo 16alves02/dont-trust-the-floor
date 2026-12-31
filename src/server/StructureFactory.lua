@@ -71,6 +71,29 @@ function builders.fence(model, base)
 	return rail
 end
 
+function builders.garden(model, base)
+	local bed = part(model, "Bed", Vector3.new(6, 1, 4), base * CFrame.new(0, 0.5, 0), WOOD, Enum.Material.WoodPlanks)
+	part(model, "Soil", Vector3.new(5.4, 0.5, 3.4), base * CFrame.new(0, 1.1, 0), Color3.fromRGB(92, 66, 48), Enum.Material.Ground)
+	for i = 1, 6 do
+		local x = -2.2 + (i - 1) % 3 * 2.2
+		local z = if i <= 3 then -0.9 else 0.9
+		local plant = part(model, "Herb", Vector3.new(1.2, 1.1, 1.2), base * CFrame.new(x, 1.8, z), Color3.fromRGB(84, 170, 96), Enum.Material.Grass, Enum.PartType.Ball)
+		plant.CanCollide = false
+	end
+	return bed
+end
+
+function builders.fountain(model, base)
+	local basin = part(model, "Basin", Vector3.new(1.6, 6.4, 6.4), base * CFrame.new(0, 0.8, 0) * CFrame.Angles(0, 0, math.rad(90)), STONE, Enum.Material.Slate, Enum.PartType.Cylinder)
+	local water = part(model, "Water", Vector3.new(0.4, 5.6, 5.6), base * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 170, 180), Enum.Material.Glass, Enum.PartType.Cylinder)
+	water.Transparency = 0.3
+	water.CanCollide = false
+	part(model, "Column", Vector3.new(0.9, 3.2, 0.9), base * CFrame.new(0, 2.6, 0), Color3.fromRGB(184, 115, 72), Enum.Material.Metal, Enum.PartType.Cylinder)
+	local orb = part(model, "Orb", Vector3.new(1.4, 1.4, 1.4), base * CFrame.new(0, 4.6, 0), Color3.fromRGB(184, 115, 72), Enum.Material.Metal, Enum.PartType.Ball)
+	orb.CanCollide = false
+	return basin
+end
+
 function StructureFactory.create(structureId, baseCFrame)
 	local builder = builders[structureId]
 	if not builder then

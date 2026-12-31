@@ -1,1 +1,71 @@
-{"name":"wayfarer","tree":{"$className":"DataModel","Lighting":{"$properties":{"Brightness":2.2,"ClockTime":14.6}},"ReplicatedStorage":{"WayfarerRemotes":{"$className":"Folder","Craft":{"$className":"RemoteFunction"},"Notify":{"$className":"RemoteEvent"},"OpenVisits":{"$className":"RemoteEvent"},"PlaceStructure":{"$className":"RemoteFunction"},"RemoveStructure":{"$className":"RemoteFunction"},"RequestState":{"$className":"RemoteFunction"},"RestoreLighthouse":{"$className":"RemoteFunction"},"SetPermissions":{"$className":"RemoteFunction"},"StateUpdated":{"$className":"RemoteEvent"},"VisitIsland":{"$className":"RemoteFunction"}},"WayfarerShared":{"$path":"src/shared"}},"ServerScriptService":{"WayfarerServer":{"$path":"src/server"}},"StarterPlayer":{"StarterPlayerScripts":{"WayfarerClient":{"$path":"src/client"}}}}}
+{
+  "name": "wayfarer",
+  "tree": {
+    "$className": "DataModel",
+    "Lighting": {
+      "$properties": {
+        "Brightness": 2.2,
+        "ClockTime": 14.6
+      }
+    },
+    "ReplicatedStorage": {
+      "WayfarerRemotes": {
+        "$className": "Folder",
+        "Craft": {
+          "$className": "RemoteFunction"
+        },
+        "Notify": {
+          "$className": "RemoteEvent"
+        },
+        "OpenVisits": {
+          "$className": "RemoteEvent"
+        },
+        "PlaceStructure": {
+          "$className": "RemoteFunction"
+        },
+        "RemoveStructure": {
+          "$className": "RemoteFunction"
+        },
+        "RequestState": {
+          "$className": "RemoteFunction"
+        },
+        "RestoreLighthouse": {
+          "$className": "RemoteFunction"
+        },
+        "SetPermissions": {
+          "$className": "RemoteFunction"
+        },
+        "StateUpdated": {
+          "$className": "RemoteEvent"
+        },
+        "VisitIsland": {
+          "$className": "RemoteFunction"
+        },
+        "SailExpedition": {
+          "$className": "RemoteFunction"
+        },
+        "ClaimMission": {
+          "$className": "RemoteFunction"
+        },
+        "EquipCosmetic": {
+          "$className": "RemoteFunction"
+        }
+      },
+      "WayfarerShared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "WayfarerServer": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "WayfarerClient": {
+          "$path": "src/client"
+        }
+      }
+    }
+  }
+}

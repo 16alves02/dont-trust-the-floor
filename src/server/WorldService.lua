@@ -128,9 +128,9 @@ local TREE_LAYOUT = {
 }
 
 local DISCOVERIES = {
-	{ Vector3.new(-58, 0, 34), "The Quiet Cove", "Someone carved a small spiral into this stone, long ago." },
-	{ Vector3.new(44, 0, -50), "Old Stones", "Three standing stones face the lighthouse, as if waiting." },
-	{ Vector3.new(-8, 0, -64), "North Lookout", "On a clear day, other islands shimmer on the horizon." },
+	{ Vector3.new(-58, 0, 34), "quietCove" },
+	{ Vector3.new(44, 0, -50), "oldStones" },
+	{ Vector3.new(-8, 0, -64), "northLookout" },
 }
 
 function WorldService.buildOcean(parent)
@@ -270,6 +270,17 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 				Enum.PartType.Ball
 			)
 			part(nodeModel, "RockSmall", Vector3.new(2.4, 1.8, 2.2), CFrame.new(at(localPos + Vector3.new(2.4, 0.8, 1))), STONE, Enum.Material.Rock, Enum.PartType.Ball)
+		elseif resourceId == "copper" then
+			primary = part(
+				nodeModel,
+				"CopperRock",
+				Vector3.new(4.2, 3.2, 3.8),
+				CFrame.new(at(localPos + Vector3.new(0, 1.3, 0))) * CFrame.Angles(0, index * 0.8, 0),
+				Color3.fromRGB(150, 104, 78),
+				Enum.Material.Rock,
+				Enum.PartType.Ball
+			)
+			part(nodeModel, "CopperVein", Vector3.new(1.6, 1, 0.6), CFrame.new(at(localPos + Vector3.new(1.2, 2, 1.4))), Color3.fromRGB(214, 130, 80), Enum.Material.Metal)
 		else
 			primary = part(
 				nodeModel,
@@ -376,11 +387,11 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 
 	-- Discovery points
 	for _, entry in DISCOVERIES do
-		local pos, title, text = entry[1], entry[2], entry[3]
+		local pos, discoveryId = entry[1], entry[2]
 		local stone = part(model, "DiscoveryStone", Vector3.new(2, 3.4, 1), CFrame.new(at(pos + Vector3.new(0, 1.7, 0))), STONE, Enum.Material.Slate)
-		local pr = prompt(stone, "Look closer", title, 0.3)
+		local pr = prompt(stone, "Look closer", "Discovery", 0.3)
 		pr.Triggered:Connect(function(player)
-			callbacks.onDiscover(player, island, title, text)
+			callbacks.onDiscover(player, island, discoveryId)
 		end)
 	end
 
@@ -390,6 +401,102 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	placements.Parent = model
 	island.placementsFolder = placements
 
+	return island
+end
+
+-- Shared expedition region: Verdant Reach. One island for the whole
+-- server, cooperative gathering, no building, no ownership.
+function WorldService.buildExpedition(parent, origin, callbacks)
+	local island = { owner = nil, origin = origin, nodes = {}, placementModels = {}, isExpedition = true }
+	local model = Instance.new("Model")
+	model.Name = "VerdantReach"
+	model.Parent = parent
+	island.model = model
+	local function at(localPos)
+		return origin + localPos
+	end
+	disc(model, "Sand", 84, 5, at(Vector3.new(0, -2.8, 0)), SAND, Enum.Material.Sand)
+	disc(model, "Grass", 72, 5, at(Vector3.new(0, -2.3, 0)), Color3.fromRGB(74, 150, 88), Enum.Material.Grass)
+	disc(model, "CanopyHill", 30, 8, at(Vector3.new(-18, 2, -30)), GRASS_DARK, Enum.Material.Grass)
+	-- Ruins: doorway and broken columns
+	local ruins = Instance.new("Model")
+	ruins.Name = "Ruins"
+	ruins.Parent = model
+	for _, offset in { Vector3.new(-4, 5, 0), Vector3.new(4, 5, 0) } do
+		part(ruins, "DoorPost", Vector3.new(2, 10, 2), CFrame.new(at(Vector3.new(18, 0, -34) + offset)), STONE, Enum.Material.Slate)
+	end
+	part(ruins, "Lintel", Vector3.new(12, 2, 2.4), CFrame.new(at(Vector3.new(18, 10.6, -34))), STONE_DARK, Enum.Material.Slate)
+	for i, offset in { Vector3.new(-14, 0, -18), Vector3.new(34, 0, -14), Vector3.new(6, 0, -52), Vector3.new(-38, 0, 6) } do
+		local height = 4 + i * 1.6
+		part(ruins, "Column", Vector3.new(height, 2.2, 2.2), CFrame.new(at(offset + Vector3.new(0, height / 2, 0))) * CFrame.Angles(0, 0, math.rad(90)), STONE, Enum.Material.Slate, Enum.PartType.Cylinder)
+	end
+	for i, pos in TREE_LAYOUT do
+		tree(model, at(pos * 1.15), 1.15 + (i % 3) * 0.22)
+	end
+	tree(model, at(Vector3.new(-18, 6, -30)), 1.7)
+	-- Dock
+	for i = 0, 6 do
+		part(model, "DockPlank", Vector3.new(7, 0.5, 3), CFrame.new(at(Vector3.new(0, 0.8, 58 + i * 3))), WOOD, Enum.Material.WoodPlanks)
+	end
+	local dockPost = part(model, "DockPost", Vector3.new(0.7, 4.6, 0.7), CFrame.new(at(Vector3.new(-3, 2.4, 60))), WOOD_DARK, Enum.Material.Wood)
+	local returnPrompt = prompt(dockPost, "Sail home", "Verdant Reach dock", 0.3)
+	returnPrompt.Triggered:Connect(function(player)
+		callbacks.onExpeditionReturn(player)
+	end)
+	island.dockCFrame = CFrame.new(at(Vector3.new(0, 3, 62)), at(Vector3.new(0, 3, 0)))
+	-- Nodes
+	local layout = {
+		{ "copper", Vector3.new(-30, 0, -44), "Copper vein" },
+		{ "copper", Vector3.new(40, 0, -28), "Copper vein" },
+		{ "copper", Vector3.new(24, 0, 18), "Copper vein" },
+		{ "copper", Vector3.new(-48, 0, -8), "Copper vein" },
+		{ "herb", Vector3.new(-12, 0, 22), "Verdant herb" },
+		{ "herb", Vector3.new(30, 0, 34), "Verdant herb" },
+		{ "herb", Vector3.new(-40, 0, 30), "Verdant herb" },
+		{ "herb", Vector3.new(48, 0, 6), "Verdant herb" },
+		{ "herb", Vector3.new(2, 0, -18), "Verdant herb" },
+		{ "driftwood", Vector3.new(-52, 0, 40), "Driftwood" },
+		{ "stone", Vector3.new(52, 0, -40), "Stone" },
+		{ "fiber", Vector3.new(-24, 0, -6), "Fiber plant" },
+	}
+	for index, entry in layout do
+		local resourceId, localPos, label = entry[1], entry[2], entry[3]
+		local nodeModel = Instance.new("Model")
+		nodeModel.Name = "ExpeditionNode_" .. resourceId .. "_" .. index
+		nodeModel.Parent = model
+		local primary
+		if resourceId == "copper" or resourceId == "stone" then
+			primary = part(nodeModel, "Rock", Vector3.new(4.4, 3.4, 4), CFrame.new(at(localPos + Vector3.new(0, 1.4, 0))), if resourceId == "copper" then Color3.fromRGB(150, 104, 78) else STONE_DARK, Enum.Material.Rock, Enum.PartType.Ball)
+			if resourceId == "copper" then
+				part(nodeModel, "Vein", Vector3.new(1.8, 1, 0.6), CFrame.new(at(localPos + Vector3.new(1.4, 2.1, 1.5))), Color3.fromRGB(214, 130, 80), Enum.Material.Metal)
+			end
+		elseif resourceId == "driftwood" then
+			primary = part(nodeModel, "Log", Vector3.new(7, 1.6, 1.6), CFrame.new(at(localPos + Vector3.new(0, 0.8, 0))) * CFrame.Angles(0, index, 0), Color3.fromRGB(196, 170, 132), Enum.Material.Wood, Enum.PartType.Cylinder)
+		else
+			primary = part(nodeModel, "Plant", Vector3.new(2.8, 3.2, 2.8), CFrame.new(at(localPos + Vector3.new(0, 1.5, 0))), if resourceId == "herb" then Color3.fromRGB(70, 190, 110) else Color3.fromRGB(84, 160, 96), Enum.Material.Grass, Enum.PartType.Ball)
+			primary.CanCollide = false
+		end
+		nodeModel.PrimaryPart = primary
+		local node = { id = 1000 + index, resourceId = resourceId, model = nodeModel, primary = primary, position = at(localPos), available = true }
+		node.prompt = prompt(primary, "Gather", label, 0.5)
+		node.prompt.Triggered:Connect(function(player)
+			callbacks.onGather(player, island, node)
+		end)
+		island.nodes[index] = node
+	end
+	-- Discoveries
+	for _, entry in {
+		{ Vector3.new(18, 0, -30), "verdantRuins" },
+		{ Vector3.new(-30, 0, -40), "copperVein" },
+		{ Vector3.new(-18, 6, -24), "keeperCache" },
+	} do
+		local pos, discoveryId = entry[1], entry[2]
+		local stone = part(model, "DiscoveryStone", Vector3.new(2, 3.4, 1), CFrame.new(at(pos + Vector3.new(0, 1.7, 0))), STONE, Enum.Material.Slate)
+		local pr = prompt(stone, "Look closer", "Discovery", 0.3)
+		pr.Triggered:Connect(function(player)
+			callbacks.onDiscover(player, island, discoveryId)
+		end)
+	end
 	return island
 end
 

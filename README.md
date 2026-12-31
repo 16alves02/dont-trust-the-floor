@@ -8,7 +8,7 @@ No daily grind, no energy timers, no pay-to-win. Progress comes from exploring a
 
 ## Status
 
-**MVP implemented, unit tested, not yet playtested in Roblox Studio.**
+**Status: IN DEVELOPMENT. MVP plus expansion implemented and unit tested, not yet playtested in Roblox Studio.**
 
 Implemented and covered by automated tests (pure logic): inventory rules, crafting costs, placement validation, profile sanitising and migration.
 
@@ -27,6 +27,10 @@ Nothing in this repository is published to Roblox, and no monetisation exists.
 - Persistence through DataStoreService: versioned profile, sanitising on load, session locking, bounded retries, autosave, save on leave and on server close. A failed load never overwrites stored data; the session plays with a temporary profile instead.
 - Multiplayer in one server: one island per player, sail-to-visit with owner permission, optional guest help, no trading.
 - Responsive HUD with objective, resources, inventory, crafting, building and visits panels, designed for mouse, touch and gamepad.
+- Verdant Reach expedition island (shared, cooperative gathering of copper and herbs, ruins and discoveries), unlocked after the lighthouse base is restored.
+- Journal with six discoveries and six missions, rewarding resources and earnable cosmetics once, server-side.
+- Cosmetic catalogue with earnable items and proposed premium items. Nothing is purchasable: no product IDs exist and the server allowlist is empty.
+- Commerce receipt logic (idempotent, allowlist-only) implemented and unit tested, activation blocked until Creator Dashboard setup and owner approval.
 
 ## Technology
 
@@ -54,7 +58,12 @@ No external packages or frameworks are used.
 │   ├── GAME-DESIGN.md
 │   ├── TECHNICAL-DESIGN.md
 │   ├── ROADMAP.md
-│   └── TESTING.md
+│   ├── ECONOMY.md
+│   ├── SECURITY.md
+│   ├── MONETIZATION.md
+│   ├── TESTING.md
+│   ├── RELEASE-CHECKLIST.md
+│   └── OPERATIONS.md
 ```
 
 ## Run it in Roblox Studio
@@ -87,7 +96,7 @@ and open `wayfarer.rbxlx` in Studio.
 lune run tests/run_tests.lua
 ```
 
-62 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md](docs/TESTING.md).
+107 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md](docs/TESTING.md).
 
 ## Security model
 

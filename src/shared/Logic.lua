@@ -126,4 +126,15 @@ function Logic.nextObjective(stage: number, stageCount: number): number
 	return stage
 end
 
+-- True only if the whole reward fits; one-time rewards must check this
+-- before being marked claimed so nothing is silently clamped away.
+function Logic.canAddAll(inventory, reward, maxStacks)
+	for itemId, amount in reward do
+		if (inventory[itemId] or 0) + amount > (maxStacks[itemId] or 0) then
+			return false
+		end
+	end
+	return true
+end
+
 return Logic

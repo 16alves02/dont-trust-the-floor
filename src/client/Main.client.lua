@@ -35,6 +35,28 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
+-- Responsive scaling: fixed-pixel UI shrinks on small phones instead of
+-- overflowing or overlapping. Verified by layout math only; device
+-- testing remains on the manual checklist.
+local scalables = {}
+local function scalable(instance)
+	local scale = Instance.new("UIScale")
+	scale.Parent = instance
+	table.insert(scalables, scale)
+	return instance
+end
+local function applyResponsiveScale()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local viewport = camera.ViewportSize
+	local factor = math.clamp(math.min(viewport.X / 1100, viewport.Y / 700), 0.55, 1)
+	for _, scale in scalables do
+		scale.Scale = factor
+	end
+end
+
 local function corner(instance, radius)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 10)
@@ -82,6 +104,7 @@ local function panel(name, title)
 	frame.BorderSizePixel = 0
 	frame.Visible = false
 	frame.Parent = gui
+	scalable(frame)
 	corner(frame, 14)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = TEAL_DARK
@@ -125,6 +148,7 @@ objectiveBar.Position = UDim2.new(0.04, 0, 0, 12)
 objectiveBar.BackgroundColor3 = INK
 objectiveBar.BackgroundTransparency = 0.15
 objectiveBar.Parent = gui
+scalable(objectiveBar)
 corner(objectiveBar, 12)
 local objectiveLabel = label(objectiveBar, "Objective", UDim2.new(1, -24, 1, 0), UDim2.new(0, 12, 0, 0), 15, PAPER)
 
@@ -134,6 +158,7 @@ resourceBar.Position = UDim2.new(0.04, 0, 0, 72)
 resourceBar.BackgroundColor3 = PAPER
 resourceBar.BackgroundTransparency = 0.08
 resourceBar.Parent = gui
+scalable(resourceBar)
 corner(resourceBar, 10)
 local resourceLabel = label(resourceBar, "", UDim2.new(1, -16, 1, 0), UDim2.new(0, 8, 0, 0), 15, INK, Enum.TextXAlignment.Center)
 
@@ -175,6 +200,7 @@ menu.Size = UDim2.new(0, 76, 0, 444)
 menu.Position = UDim2.new(0, 12, 0.5, -222)
 menu.BackgroundTransparency = 1
 menu.Parent = gui
+scalable(menu)
 local menuLayout = Instance.new("UIListLayout")
 menuLayout.Padding = UDim.new(0, 10)
 menuLayout.Parent = menu
@@ -194,7 +220,7 @@ menuButton("Sail", visitPanel)
 menuButton("Journal", journalPanel)
 menuButton("Style", stylePanel)
 
-local homeButton = button(gui, "Home", UDim2.new(0, 92, 0, 52), UDim2.new(1, -104, 1, -64), TEAL_DARK)
+local homeButton = scalable(button(gui, "Home", UDim2.new(0, 92, 0, 52), UDim2.new(1, -104, 1, -64), TEAL_DARK))
 
 -- Placement controls (visible while placing; touch friendly)
 local placeBar = Instance.new("Frame")
@@ -203,6 +229,7 @@ placeBar.Position = UDim2.new(0.5, -190, 1, -84)
 placeBar.BackgroundColor3 = PAPER
 placeBar.Visible = false
 placeBar.Parent = gui
+scalable(placeBar)
 corner(placeBar, 12)
 local confirmButton = button(placeBar, "Place here", UDim2.new(0, 150, 0, 48), UDim2.new(0, 8, 0, 8), TEAL)
 local rotateButton = button(placeBar, "Rotate", UDim2.new(0, 100, 0, 48), UDim2.new(0, 166, 0, 8), TEAL_DARK)
@@ -605,6 +632,18 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(showToast)
 Remotes:WaitForChild("OpenVisits").OnClientEvent:Connect(function()
 	if not visitPanel.Visible then
 		togglePanel(visitPanel)
+	end
+end)
+
+applyResponsiveScale()
+if Workspace.CurrentCamera then
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyResponsiveScale)
+end
+
+local loadingLabel = loading:FindFirstChildOfClass("TextLabel")
+task.delay(20, function()
+	if not state then
+		showToast("Still charting... if this does not clear, please rejoin the server.")
 	end
 end)
 

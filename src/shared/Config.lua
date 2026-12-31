@@ -19,6 +19,7 @@ Config.ProfileVersion = 2
 Config.DataStoreName = "WayfarerProfiles_v1"
 
 Config.IslandSpacing = 500
+Config.MaxPlayers = 8 -- enforced server capacity; ocean sized for 8 islands
 Config.IslandRadius = 72
 Config.BuildBounds = 44 -- local X/Z extent where placement is allowed
 Config.GridSize = 4

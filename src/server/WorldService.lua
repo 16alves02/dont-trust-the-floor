@@ -140,8 +140,8 @@ function WorldService.buildOcean(parent)
 	local ocean = part(
 		parent,
 		"Ocean",
-		Vector3.new(6000, 2, 6000),
-		CFrame.new(1500, -3.2, 0),
+		Vector3.new(8000, 2, 7000), -- covers 8 islands (x 0..3500) and Verdant Reach (z -900)
+		CFrame.new(1750, -3.2, -450),
 		Color3.fromRGB(46, 140, 150),
 		Enum.Material.Glass
 	)
@@ -156,6 +156,7 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 		origin = origin,
 		nodes = {},
 		placementModels = {},
+		discoveryPositions = {},
 	}
 	local model = Instance.new("Model")
 	model.Name = "Island_" .. tostring(owner.UserId)
@@ -184,16 +185,9 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	end
 
 	-- Spawn clearing + shelter
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "HomeSpawn"
-	spawn.Size = Vector3.new(8, 1, 8)
-	spawn.CFrame = CFrame.new(at(Vector3.new(0, 0.6, 34)))
-	spawn.Color = TEAL
-	spawn.Material = Enum.Material.SmoothPlastic
-	spawn.Anchored = true
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Parent = model
+	-- Plain pad, not a SpawnLocation: neutral spawns could drop a player
+	-- on another island. The server teleports each player home instead.
+	part(model, "HomeSpawn", Vector3.new(8, 1, 8), CFrame.new(at(Vector3.new(0, 0.6, 34))), TEAL, Enum.Material.SmoothPlastic)
 	island.spawnCFrame = CFrame.new(at(Vector3.new(0, 3, 34)), at(Vector3.new(0, 3, -48)))
 
 	local shelter = Instance.new("Model")
@@ -378,17 +372,20 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	part(boat, "Mast", Vector3.new(0.4, 9, 0.4), CFrame.new(at(Vector3.new(7, 4, 64))), WOOD_DARK, Enum.Material.Wood)
 	local sail = part(boat, "Sail", Vector3.new(0.2, 6, 4.6), CFrame.new(at(Vector3.new(7, 4.6, 66))), WHITE)
 	sail.CanCollide = false
+	island.sail = sail
 	local dockPost = part(dock, "DockPost", Vector3.new(0.7, 4.6, 0.7), CFrame.new(at(Vector3.new(-3, 2.4, 54))), WOOD_DARK, Enum.Material.Wood)
 	local dockPrompt = prompt(dockPost, "Sail", "Visit other wayfarers", 0.3)
 	dockPrompt.Triggered:Connect(function(player)
 		callbacks.onDock(player, island)
 	end)
 	island.dockCFrame = CFrame.new(at(Vector3.new(0, 3, 56)), at(Vector3.new(0, 3, 34)))
+	island.dockPosition = at(Vector3.new(0, 2, 54))
 
 	-- Discovery points
 	for _, entry in DISCOVERIES do
 		local pos, discoveryId = entry[1], entry[2]
 		local stone = part(model, "DiscoveryStone", Vector3.new(2, 3.4, 1), CFrame.new(at(pos + Vector3.new(0, 1.7, 0))), STONE, Enum.Material.Slate)
+		island.discoveryPositions[discoveryId] = at(pos)
 		local pr = prompt(stone, "Look closer", "Discovery", 0.3)
 		pr.Triggered:Connect(function(player)
 			callbacks.onDiscover(player, island, discoveryId)
@@ -407,7 +404,7 @@ end
 -- Shared expedition region: Verdant Reach. One island for the whole
 -- server, cooperative gathering, no building, no ownership.
 function WorldService.buildExpedition(parent, origin, callbacks)
-	local island = { owner = nil, origin = origin, nodes = {}, placementModels = {}, isExpedition = true }
+	local island = { owner = nil, origin = origin, nodes = {}, placementModels = {}, discoveryPositions = {}, isExpedition = true }
 	local model = Instance.new("Model")
 	model.Name = "VerdantReach"
 	model.Parent = parent
@@ -444,6 +441,7 @@ function WorldService.buildExpedition(parent, origin, callbacks)
 		callbacks.onExpeditionReturn(player)
 	end)
 	island.dockCFrame = CFrame.new(at(Vector3.new(0, 3, 62)), at(Vector3.new(0, 3, 0)))
+	island.dockPosition = at(Vector3.new(0, 2, 60))
 	-- Nodes
 	local layout = {
 		{ "copper", Vector3.new(-30, 0, -44), "Copper vein" },
@@ -492,6 +490,7 @@ function WorldService.buildExpedition(parent, origin, callbacks)
 	} do
 		local pos, discoveryId = entry[1], entry[2]
 		local stone = part(model, "DiscoveryStone", Vector3.new(2, 3.4, 1), CFrame.new(at(pos + Vector3.new(0, 1.7, 0))), STONE, Enum.Material.Slate)
+		island.discoveryPositions[discoveryId] = at(pos)
 		local pr = prompt(stone, "Look closer", "Discovery", 0.3)
 		pr.Triggered:Connect(function(player)
 			callbacks.onDiscover(player, island, discoveryId)
@@ -550,6 +549,19 @@ function WorldService.removePlacement(island, placementId)
 	if model then
 		model:Destroy()
 		island.placementModels[placementId] = nil
+	end
+end
+
+local SAIL_COLORS = {
+	driftwoodSail = Color3.fromRGB(196, 170, 132),
+	starChartSail = Color3.fromRGB(38, 52, 96),
+	verdantCloak = Color3.fromRGB(96, 168, 92),
+	keeperLantern = Color3.fromRGB(255, 196, 92),
+}
+
+function WorldService.applyCosmetic(island, cosmeticId)
+	if island.sail then
+		island.sail.Color = SAIL_COLORS[cosmeticId] or WHITE
 	end
 end
 

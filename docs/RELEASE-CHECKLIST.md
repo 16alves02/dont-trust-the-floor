@@ -27,3 +27,12 @@ Current status: IN DEVELOPMENT. Not alpha until Studio playtest passes.
 ## Never without explicit approval
 
 Publishing publicly, activating monetisation, spending Robux or money, paid campaigns, deleting historical branches or player data.
+
+
+## Audit evidence (31 Dec 2026)
+
+- Independent audit: docs/AUDIT.md. Critical/high code findings fixed;
+  Studio, device, multiplayer and persistence evidence still FAIL
+  (not yet performed), so release-candidate status is FAIL.
+- Automated checks: scripts/check.sh, 115/115 Lune tests, Luau compile,
+  Rojo build. CI in GitHub: BLOCKED (workflows permission).

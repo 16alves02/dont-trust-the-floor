@@ -2,110 +2,133 @@
 
 **Explore. Restore. Build your place in the world.**
 
-WAYFARER. is a Roblox exploration, gathering, crafting and building experience set in a quiet archipelago. Each player arrives on their own home island, gathers driftwood, stone and fiber, crafts planks, rope, bricks and lanterns, builds structures, and restores the island lighthouse in three stages. Other players in the same server can sail to visit, and owners decide whether guests may help gather and restore.
+Jogo cozy de exploração, recolha, crafting e construção para o Roblox, feito em Luau com Rojo. Cada jogador chega à sua ilha procedural, recolhe materiais, constrói o seu cantinho e restaura o farol em três fases. Depois abre-se a expedição a Verdant Reach e as visitas a ilhas de outros jogadores do mesmo servidor.
 
-No daily grind, no energy timers, no pay-to-win. Progress comes from exploring and finishing projects.
+Sem grind diário, sem timers de energia, sem pay-to-win. O progresso vem de explorar e terminar projetos, ao ritmo de cada um: voltar passado um mês não faz perder nada.
 
-## Status
+> **Estado: IN DEVELOPMENT.** O jogo **não está publicado no Roblox**, por isso ainda **não dá para jogar no telemóvel**. Para testar, abre o ficheiro compilado no Roblox Studio no PC e carrega em Play (ver [Como testar](#como-testar)). Publicar e ativar monetização precisam de aprovação explícita do dono e ainda não aconteceram.
+>
+> Nota: este repositório ainda se chama `dont-trust-the-floor` (nome antigo). A mudança para `wayfarer` é manual, nas Settings do GitHub, e está pendente.
 
-**Status: IN DEVELOPMENT. MVP plus expansion implemented and unit tested, not yet playtested in Roblox Studio.**
+## O que é
 
-Implemented and covered by automated tests (pure logic): inventory rules, crafting costs, placement validation, profile sanitising and migration.
+- **Ilha pessoal procedural** por jogador: costa, erva, colina, abrigo, doca e barco, vegetação, caminhos de pedra com lanternas e pontos de descoberta, gerada por código, sem assets externos. Luz dourada de fim de tarde e HUD em tons coral e dourado.
+- **Recolha** de driftwood, stone e fiber (e conchas na costa), com respawn e validação no servidor. Kit inicial e boas-vindas para a primeira sessão não começar do zero.
+- **Crafting**: plank, rope, stone brick e lantern.
+- **Construção**: workbench, storage chest, lantern post, path stone, fence, herb garden, copper fountain, fogueira social e sino de conchas, com pré-visualização fantasma, snap à grelha e validação de limites, sobreposição e zonas reservadas. Remover devolve metade dos materiais.
+- **Farol em três fases** de materiais, com luz visível no fim. A base restaurada desbloqueia a expedição.
+- **Verdant Reach**: ilha de expedição partilhada, com recolha cooperativa de copper e herbs, ruínas, musgo e trepadeiras.
+- **Diário e missões**: 6 descobertas e 6 missões, com recompensas de recursos e cosméticos ganháveis, atribuídas uma só vez no servidor.
+- **Pesca na doca** ao fim da tarde e coleção de conchas, sem pressão nem recompensas por obrigação diária.
+- **Visitas multiplayer**: servidor pensado para um máximo de **8 jogadores**, uma ilha por jogador. Navegar até à ilha de outro só com permissão do dono, e ajudar a recolher ou restaurar só se o dono ativar essa opção. Não há trading.
+- **Cosméticos ganháveis** a jogar. O modelo pensado é free-to-play com cosméticos premium opcionais no futuro, nunca vantagens de gameplay. Hoje nada é comprável: não existem product IDs e a allowlist do servidor está vazia.
 
-Implemented but only verifiable inside Roblox Studio: island generation, ProximityPrompt gathering, HUD and placement preview, DataStore persistence with session locking, multiplayer visits and permissions, touch/gamepad behaviour.
+## Como jogar
 
-Nothing in this repository is published to Roblox, and no monetisation exists.
+1. Segue a barra de objetivo no topo do ecrã: ela diz sempre o passo seguinte e o custo.
+2. Recolhe driftwood, stone e fiber junto aos nós de recursos, usando o prompt de interação quando te aproximas.
+3. Faz crafting de plank, rope, stone brick e lantern nos painéis do HUD.
+4. Restaura o farol nas três fases. Na última, a luz acende.
+5. Constrói na tua ilha: escolhe a estrutura, posiciona com a pré-visualização (rodar com **R** ou no botão Rotate) e confirma. Sítios inválidos aparecem a vermelho e são recusados pelo servidor.
+6. Com a base do farol restaurada, navega até Verdant Reach para copper, herbs e descobertas do diário.
+7. No painel de visitas, decide se a tua ilha aceita visitas e se os convidados podem ajudar. Para visitar, escolhe um jogador que tenha as visitas abertas.
 
-## What is in the MVP
+## Como testar
 
-- Procedural Home Island per player (coast, grass, hill, shelter, dock and boat, vegetation, discovery points), generated from code with no external assets.
-- Resource nodes (driftwood, stone, fiber) with server-validated gathering and respawn.
-- Server-authoritative inventory with stack limits.
-- Crafting: plank, rope, stone brick, lantern.
-- Building: workbench, storage chest, lantern post, path stone and fence, with grid snapping, bounds, overlap and reserved-area validation, plus removal with a half refund.
-- Lighthouse restoration in three material stages, with a visible light at the end.
-- Persistence through DataStoreService: versioned profile, sanitising on load, session locking, bounded retries, autosave, save on leave and on server close. A failed load never overwrites stored data; the session plays with a temporary profile instead.
-- Multiplayer in one server: one island per player, sail-to-visit with owner permission, optional guest help, no trading.
-- Responsive HUD with objective, resources, inventory, crafting, building and visits panels, designed for mouse, touch and gamepad.
-- Verdant Reach expedition island (shared, cooperative gathering of copper and herbs, ruins and discoveries), unlocked after the lighthouse base is restored.
-- Journal with six discoveries and six missions, rewarding resources and earnable cosmetics once, server-side.
-- Cosmetic catalogue with earnable items and proposed premium items. Nothing is purchasable: no product IDs exist and the server allowlist is empty.
-- Commerce receipt logic (idempotent, allowlist-only) implemented and unit tested, activation blocked until Creator Dashboard setup and owner approval.
+### Opção rápida: ficheiro compilado no Studio (PC)
 
-## Technology
+Abre `wayfarer.rbxlx` no Roblox Studio e carrega em **Play**. Nasces na tua ilha virado para o farol. É a forma de testar sem configurar ferramentas.
 
-- Roblox Studio and the Roblox platform (PC, mobile, tablet, console where supported)
-- Luau
-- Rojo for filesystem to DataModel synchronisation
-- Git and GitHub
-- Lune for running the unit tests outside Studio
+### Opção de desenvolvimento: Rojo
 
-No external packages or frameworks are used.
+Pré-requisitos: [Roblox Studio](https://create.roblox.com/) e as ferramentas fixadas em `aftman.toml` (Rojo 7.4.4 e Lune 0.8.9). Com [Aftman](https://github.com/LPGhatguy/aftman), na raiz do repositório:
 
-## Repository structure
-
-```text
-.
-├── default.project.json      Rojo project mapping
-├── aftman.toml               Pinned Rojo and Lune versions
-├── src/
-│   ├── client/               HUD, panels, placement preview (presentation only)
-│   ├── server/               Authoritative gameplay, world generation, persistence
-│   └── shared/               Config, pure logic, profile schema (unit tested)
-├── tests/
-│   └── run_tests.lua         Lune unit tests for the pure modules
-├── docs/
-│   ├── GAME-DESIGN.md
-│   ├── TECHNICAL-DESIGN.md
-│   ├── ROADMAP.md
-│   ├── ECONOMY.md
-│   ├── SECURITY.md
-│   ├── MONETIZATION.md
-│   ├── TESTING.md
-│   ├── RELEASE-CHECKLIST.md
-│   └── OPERATIONS.md
+```bash
+aftman install
+rojo serve default.project.json
 ```
 
-## Run it in Roblox Studio
+Depois, no Studio, cria uma experiência **Baseplate** nova (ou abre o teu place de teste), abre o plugin do Rojo, carrega em **Connect** e depois em **Play**.
 
-1. Install [Roblox Studio](https://create.roblox.com/) and sign in.
-2. Install the tools. With [Aftman](https://github.com/LPGhatguy/aftman): `aftman install` in the repository root. Or install Rojo 7.4.4 and Lune 0.8.9 manually.
-3. Install the Rojo Studio plugin (from the Rojo release or the Creator Marketplace) and enable it.
-4. Clone this repository and, from its root, run:
-
-   ```bash
-   rojo serve default.project.json
-   ```
-
-5. In Roblox Studio, create a new **Baseplate** experience (or open your test place), open the Rojo plugin and click **Connect**.
-6. Press **Play**. You spawn on your island facing the lighthouse. Follow the objective bar: gather, craft, restore.
-7. To test multiplayer and visits, use **Test > Start** with 2 players in Studio.
-8. To test persistence, publish the place to a private test experience, enable **Game Settings > Security > Enable Studio Access to API Services** for that test place, then play, leave and rejoin. Never test against production data.
-
-Alternatively, build a place file without the plugin:
+Para gerar o ficheiro compilado sem o plugin:
 
 ```bash
 rojo build default.project.json -o wayfarer.rbxlx
 ```
 
-and open `wayfarer.rbxlx` in Studio.
-
-## Tests
+### Testes automáticos (Lune)
 
 ```bash
 lune run tests/run_tests.lua
 ```
 
-107 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md](docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md).
+No `main` atual são **115/115** testes a passar: inventário, custos de crafting, validação de colocação (limites, sobreposição, zonas reservadas, valores forjados), sanitização e migração de perfil, recibos e regressões da auditoria. A verificação completa, incluindo compilação de todo o Luau e build Rojo, é:
 
-## Security model
+```bash
+sh scripts/check.sh
+```
 
-The client only sends requests. The server validates payload types, identifiers, distances, ownership, permissions, costs and request rate for every RemoteFunction, and re-derives world positions from the player's own island. Stored profiles are treated as untrusted and sanitised on load. There are no secrets in this repository.
+(requer `lune`, `rojo` e `luau-compile` no PATH, ou as variáveis `LUNE`, `ROJO` e `LUAU_COMPILE` a apontar para eles.)
 
-## Historical branches
+### Testes que só o Studio confirma
 
-Earlier prototype branches are preserved untouched for reference. Current development happens on `main` and feature branches created from it.
+Multiplayer e visitas: **Test > Start** com 2 jogadores no Studio. Persistência: só numa experiência de teste privada, com **Game Settings > Security > Enable Studio Access to API Services** ativo nesse place de teste, entrar, sair e voltar a entrar. Nunca testar contra dados de produção. A checklist manual completa está em [docs/TESTING.md](docs/TESTING.md).
 
-## Roadmap
+## Acessibilidade
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Next after Studio playtesting: first expedition island, journal, audio and art pass, then a closed alpha. Publishing, store page and any monetisation require explicit approval and are not part of the MVP.
+- HUD responsivo pensado para rato, touch e comando, com alvos de toque grandes e sem depender de hover.
+- Informação importante em texto e números, não só em cor: custos, objetivos, contagens e estados aparecem escritos.
+- Sem flashes intensos nem screen shake intencional.
+- Inventário com filtros para encontrar itens depressa.
+
+Em revisão no [PR #10](https://github.com/16alves02/dont-trust-the-floor/pull/10) (ainda não merged): tutorial passo a passo, bússola com marcador de objetivo e distância, painel de ajuda e definições de acessibilidade guardadas no perfil (tamanho de texto de 90% a 130%, alto contraste, reduzir movimento, legendas e pistas visuais), entre 32 melhorias com 215/215 testes Lune. Nada disto está ainda no `main`.
+
+## Segurança e privacidade
+
+- O cliente só envia pedidos. O servidor é a autoridade sobre inventário, crafting, construção, progresso, descobertas, missões, cosméticos e estado guardado.
+- Cada RemoteFunction valida tipos, identificadores permitidos, números finitos (NaN e infinito recusados), distância à ação, propriedade da ilha e das estruturas, permissões de visita e de ajuda, custos e ritmo de pedidos. As posições de construção são locais à ilha e o servidor recalcula as posições no mundo a partir da ilha do próprio jogador.
+- Perfis guardados são tratados como não confiáveis e sanitizados ao carregar. Persistência com DataStoreService: perfil versionado com migração, session locking, retries limitados, autosave e gravação ao sair e ao fechar o servidor. Se o carregamento falhar, a sessão joga com perfil temporário e nunca sobrescreve os dados guardados.
+- Recibos de compras (lógica preparada, nada ativo): decisões idempotentes e só para produtos da allowlist, que está vazia. Sem product IDs, nada pode ser comprado nem atribuído.
+- Analítica apenas agregada, sem nomes, chat ou texto livre. Não há segredos neste repositório.
+- Detalhes em [docs/SECURITY.md](docs/SECURITY.md) e [docs/MONETIZATION.md](docs/MONETIZATION.md).
+
+## Estado e próximos passos
+
+**IN DEVELOPMENT, não release-ready.** Implementado e coberto por testes automáticos: a lógica pura (inventário, crafting, colocação, perfil, recibos). Implementado mas **NOT-VERIFIED** fora do Studio: geração das ilhas, prompts de recolha, HUD e pré-visualização, persistência DataStore, multiplayer e permissões, comportamento em touch e comando, e desempenho em dispositivos fracos. Ou seja: Studio, dispositivos, multiplayer e persistência ainda precisam de verificação real antes de qualquer afirmação de lançamento.
+
+Trabalho em aberto:
+
+- [PR #10](https://github.com/16alves02/dont-trust-the-floor/pull/10): 32 melhorias (tutorial, bússola, acessibilidade, anti-exploit, backup de save), 215/215 testes Lune, por rever e aprovar.
+- PR #9, em paralelo, toca ficheiros comuns com o #10: o segundo a fazer merge vai precisar de rebase.
+- Renomear o repositório para `wayfarer` nas Settings do GitHub (manual).
+
+Próximos passos, por ordem:
+
+1. Playtest no Roblox Studio no PC (ficheiro compilado, Play) e correções do que aparecer.
+2. Verificar multiplayer com 2 jogadores, permissões de visita e persistência em place de teste privado.
+3. Testar touch, comando e desempenho, seguindo [docs/TESTING.md](docs/TESTING.md) e [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+4. Só depois, e com aprovação explícita: publicar como experiência privada, e mais tarde decidir página, cosméticos premium e monetização. Nada disso está feito nem autorizado por este README.
+
+## Tecnologia e estrutura
+
+Roblox Studio e plataforma Roblox, Luau, Rojo (sincronização filesystem para DataModel), Lune (testes fora do Studio), Git e GitHub. Sem packages nem frameworks externos.
+
+```text
+.
+├── default.project.json   Mapeamento Rojo
+├── aftman.toml            Versões fixadas de Rojo e Lune
+├── src/
+│   ├── client/            HUD, painéis, pré-visualização (só apresentação)
+│   ├── server/            Gameplay autoritativo, mundo, persistência
+│   └── shared/            Config, lógica pura, esquema de perfil (testado)
+├── tests/
+│   └── run_tests.lua      Testes Lune dos módulos puros
+├── scripts/
+│   └── check.sh           Testes + compilação Luau + build Rojo
+└── docs/                  Design, técnico, economia, segurança,
+                           monetização, testes, roadmap e operações
+```
+
+Documentação: [GAME-DESIGN](docs/GAME-DESIGN.md) · [TECHNICAL-DESIGN](docs/TECHNICAL-DESIGN.md) · [PRODUCT](docs/PRODUCT.md) · [ECONOMY](docs/ECONOMY.md) · [SECURITY](docs/SECURITY.md) · [MONETIZATION](docs/MONETIZATION.md) · [TESTING](docs/TESTING.md) · [AUDIT](docs/AUDIT.md) · [IDEAS](docs/IDEAS.md) · [ROADMAP](docs/ROADMAP.md) · [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md) · [OPERATIONS](docs/OPERATIONS.md)
+
+As branches históricas dos protótipos anteriores estão preservadas sem alterações, para referência. O desenvolvimento atual faz-se no `main` e em branches a partir dele, com merge só depois de revisão e aprovação.

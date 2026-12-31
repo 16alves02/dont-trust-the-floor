@@ -5,18 +5,22 @@ local StructureFactory = {}
 
 local WOOD = Color3.fromRGB(139, 94, 60)
 local WOOD_DARK = Color3.fromRGB(105, 70, 44)
+local STONE_DARK = Color3.fromRGB(116, 118, 114)
 local STONE = Color3.fromRGB(150, 152, 148)
 local TEAL = Color3.fromRGB(38, 122, 120)
 local CREAM = Color3.fromRGB(244, 231, 199)
 local LAMP = Color3.fromRGB(255, 196, 92)
 
-local function part(parent, name, size, cframe, color, material)
+local function part(parent, name, size, cframe, color, material, shape)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
 	p.CFrame = cframe
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
 	p.Anchored = true
 	p.CanCollide = true
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -92,6 +96,35 @@ function builders.fountain(model, base)
 	local orb = part(model, "Orb", Vector3.new(1.4, 1.4, 1.4), base * CFrame.new(0, 4.6, 0), Color3.fromRGB(184, 115, 72), Enum.Material.Metal, Enum.PartType.Ball)
 	orb.CanCollide = false
 	return basin
+end
+
+function builders.campfire(model, base)
+	local ring = part(model, "StoneRing", Vector3.new(1, 5.6, 5.6), base * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)), STONE_DARK, Enum.Material.Rock, Enum.PartType.Cylinder)
+	for i = 1, 3 do
+		part(model, "Log", Vector3.new(3.4, 0.7, 0.7), base * CFrame.new(0, 1, 0) * CFrame.Angles(0, i * 1.05, 0), WOOD_DARK, Enum.Material.Wood, Enum.PartType.Cylinder)
+	end
+	local flame = part(model, "Flame", Vector3.new(1.6, 2.4, 1.6), base * CFrame.new(0, 2.2, 0), Color3.fromRGB(255, 150, 70), Enum.Material.Neon, Enum.PartType.Ball)
+	flame.CanCollide = false
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 170, 90)
+	light.Brightness = 1.4
+	light.Range = 22
+	light.Parent = flame
+	for _, x in { -4.2, 4.2 } do
+		part(model, "SeatLog", Vector3.new(0.9, 4.6, 0.9), base * CFrame.new(x, 0.7, 0) * CFrame.Angles(math.rad(90), 0, 0), WOOD, Enum.Material.Wood, Enum.PartType.Cylinder)
+	end
+	return ring
+end
+
+function builders.shellChime(model, base)
+	local post = part(model, "Post", Vector3.new(0.45, 6, 0.45), base * CFrame.new(0, 3, 0), WOOD_DARK, Enum.Material.Wood)
+	part(model, "Bar", Vector3.new(3.4, 0.35, 0.35), base * CFrame.new(0, 5.9, 0), WOOD, Enum.Material.Wood)
+	for i = 1, 5 do
+		local shell = part(model, "Shell", Vector3.new(0.7, 0.9, 0.4), base * CFrame.new(-1.4 + (i - 1) * 0.7, 4.6 - (i % 2) * 0.5, 0),
+			Color3.fromRGB(244, 214, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		shell.CanCollide = false
+	end
+	return post
 end
 
 function StructureFactory.create(structureId, baseCFrame)

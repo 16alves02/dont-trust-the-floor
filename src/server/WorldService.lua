@@ -126,6 +126,10 @@ local NODE_LAYOUT = {
 	{ "fiber", Vector3.new(16, 0, -30), "Fiber plant" },
 	{ "fiber", Vector3.new(-46, 0, 42), "Fiber plant" },
 	{ "fiber", Vector3.new(46, 0, 40), "Fiber plant" },
+	{ "shell", Vector3.new(-64, 0, 26), "Shell" },
+	{ "shell", Vector3.new(62, 0, 34), "Shell" },
+	{ "shell", Vector3.new(-30, 0, 64), "Shell" },
+	{ "shell", Vector3.new(40, 0, -56), "Shell" },
 }
 
 local TREE_LAYOUT = {
@@ -338,6 +342,17 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 				Enum.PartType.Ball
 			)
 			part(nodeModel, "RockSmall", Vector3.new(2.4, 1.8, 2.2), CFrame.new(at(localPos + Vector3.new(2.4, 0.8, 1))), STONE, Enum.Material.Rock, Enum.PartType.Ball)
+		elseif resourceId == "shell" then
+			primary = part(
+				nodeModel,
+				"Shell",
+				Vector3.new(1.8, 1.2, 1.8),
+				CFrame.new(at(localPos + Vector3.new(0, 0.5, 0))),
+				Color3.fromRGB(244, 214, 200),
+				Enum.Material.SmoothPlastic,
+				Enum.PartType.Ball
+			)
+			primary.CanCollide = false
 		elseif resourceId == "copper" then
 			primary = part(
 				nodeModel,
@@ -471,6 +486,11 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	local dockPrompt = prompt(dockPost, "Sail", "Visit other wayfarers", 0.3)
 	dockPrompt.Triggered:Connect(function(player)
 		callbacks.onDock(player, island)
+	end)
+	local fishPost = part(dock, "FishingPost", Vector3.new(0.7, 4.6, 0.7), CFrame.new(at(Vector3.new(3, 2.4, 68))), WOOD_DARK, Enum.Material.Wood)
+	local fishPrompt = prompt(fishPost, "Fish", "Golden-hour fishing", 0.4)
+	fishPrompt.Triggered:Connect(function(player)
+		callbacks.onFish(player, island)
 	end)
 	island.dockCFrame = CFrame.new(at(Vector3.new(0, 3, 56)), at(Vector3.new(0, 3, 34)))
 	island.dockPosition = at(Vector3.new(0, 2, 54))

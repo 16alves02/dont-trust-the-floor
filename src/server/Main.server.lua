@@ -367,6 +367,40 @@ local function onDiscover(player, island, discoveryId)
 	pushState(player)
 end
 
+local function onFish(player, island)
+	local session = sessions[player]
+	if not session or rateLimited(session, "fish") then
+		return
+	end
+	if not island.dockPosition or distanceTo(player, island.dockPosition) > 30 then
+		return
+	end
+	if session.fishing then
+		notify(player, "Wait for a bite...")
+		return
+	end
+	session.fishing = true
+	notify(player, "You cast your line into the golden water...")
+	task.delay(2.5 + math.random() * 2, function()
+		session.fishing = false
+		if sessions[player] ~= session then
+			return
+		end
+		if math.random() < 0.72 then
+			local added = Logic.add(session.profile.inventory, "fish", 1, Config.Items.fish.maxStack)
+			if added > 0 then
+				session.profile.stats.gathered += 1
+				notify(player, "+1 Fish. A fine catch, wayfarer.")
+				pushState(player)
+			else
+				notify(player, "Your bag is full of fish.")
+			end
+		else
+			notify(player, "It slipped away. The sea keeps its secrets today.")
+		end
+	end)
+end
+
 local expeditionIsland = nil
 local function onExpeditionReturn(player)
 	local session = sessions[player]
@@ -685,6 +719,7 @@ local callbacks = {
 	onDock = onDock,
 	onDiscover = onDiscover,
 	onExpeditionReturn = onExpeditionReturn,
+	onFish = onFish,
 }
 
 expeditionIsland = WorldService.buildExpedition(
@@ -751,6 +786,26 @@ local function onPlayerAdded(player)
 		WorldService.addPlacement(island, placement)
 	end
 	Analytics.sessionStart(player, session.canSave)
+	-- First-minute hook: starter kit and a clear first goal, no tutorial wall.
+	local stats = session.profile.stats
+	if session.profile.lighthouseStage == 0 and stats.gathered == 0 and stats.crafted == 0 and stats.built == 0 then
+		local empty = true
+		for _, amount in session.profile.inventory do
+			if amount > 0 then
+				empty = false
+			end
+		end
+		if empty then
+			session.profile.inventory.driftwood = 4
+			session.profile.inventory.stone = 2
+			session.profile.inventory.fiber = 2
+			task.delay(1.5, function()
+				if sessions[player] == session then
+					notify(player, "Welcome to your island, wayfarer. Gather, craft planks, and restore the lighthouse.")
+				end
+			end)
+		end
+	end
 
 	local function teleportHome()
 		for _ = 1, 25 do

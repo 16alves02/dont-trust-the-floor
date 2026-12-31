@@ -7,7 +7,7 @@ lune run tests/run_tests.lua
 rojo build default.project.json -o wayfarer.rbxlx
 ```
 
-The Lune suite covers the pure modules in `src/shared/`: inventory add/spend/clamp, crafting cost consistency, placement validation (unknown structure, forged types, NaN, bad rotation, bounds, reserved areas, overlap, placement limit), profile sanitising and migration, and duplicate-spend rejection. CI (`.github/workflows/ci.yml`) runs the suite, compiles every Luau file with `luau-compile`, and builds the Rojo project on each push and pull request.
+The Lune suite covers the pure modules in `src/shared/`: inventory add/spend/clamp, crafting cost consistency, placement validation (unknown structure, forged types, NaN, bad rotation, bounds, reserved areas, overlap, placement limit), profile sanitising and migration, and duplicate-spend rejection. A GitHub Actions workflow running the same suite, compile check and Rojo build is prepared, but adding it needs workflows permission on the GitHub App installation, so it is not in the repository yet.
 
 ## Manual checklist (Roblox Studio)
 

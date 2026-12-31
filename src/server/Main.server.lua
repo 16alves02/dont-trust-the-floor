@@ -881,8 +881,15 @@ local function onPlayerAdded(player)
 			end
 			local root = characterRoot(player)
 			if root then
+				root.Anchored = false
+				root.AssemblyLinearVelocity = Vector3.zero
 				root.CFrame = island.spawnCFrame
 				session.currentOwnerId = player.UserId
+				-- Confirm arrival; retry if physics snapped us back.
+				task.wait(0.3)
+				if root.Parent and (root.Position - island.spawnCFrame.Position).Magnitude > 30 then
+					root.CFrame = island.spawnCFrame
+				end
 				return
 			end
 			task.wait(0.2)
@@ -962,7 +969,11 @@ task.spawn(function()
 		task.wait(2)
 		for player, session in sessions do
 			local root = characterRoot(player)
-			if root and root.Position.Y < -8 then
+			if root and root.Position.Z > 200 and root.Position.Y > 0 then
+				-- Still on the waiting platform: island is ready, go home.
+				root.CFrame = session.island.spawnCFrame
+				session.currentOwnerId = player.UserId
+			elseif root and root.Position.Y < -8 then
 				local owner = Players:GetPlayerByUserId(session.currentOwnerId)
 				local ownerSession = owner and sessions[owner]
 				root.CFrame = if ownerSession then ownerSession.island.dockCFrame else session.island.spawnCFrame

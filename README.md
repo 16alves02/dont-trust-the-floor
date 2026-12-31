@@ -2,90 +2,101 @@
 
 **Explore. Restore. Build your place in the world.**
 
-WAYFARER. is a Roblox exploration and building experience set in a mysterious archipelago. Players begin on a small personal island, explore nearby locations, gather materials, restore forgotten places, craft useful objects and shape an island they can share with other players.
+WAYFARER. is a Roblox exploration, gathering, crafting and building experience set in a quiet archipelago. Each player arrives on their own home island, gathers driftwood, stone and fiber, crafts planks, rope, bricks and lanterns, builds structures, and restores the island lighthouse in three stages. Other players in the same server can sail to visit, and owners decide whether guests may help gather and restore.
 
-The project replaces the former DON'T TRUST THE FLOOR concept. The previous development branches are intentionally retained as historical work; the new project starts on `feat/wayfarer-roblox`.
+No daily grind, no energy timers, no pay-to-win. Progress comes from exploring and finishing projects.
 
-## Product direction
+## Status
 
-- **Platform:** Roblox (desktop, mobile, tablet and console where supported).
-- **Engine:** Roblox Studio.
-- **Language:** Luau.
-- **Project sync:** Rojo.
-- **Genre:** Exploration / social sandbox / building.
-- **Core pillars:** discovery, meaningful building, cooperative goals and relaxed progression.
-- **Design principle:** no mandatory daily grind, pay-to-win advantages or artificial energy limits.
+**MVP implemented, unit tested, not yet playtested in Roblox Studio.**
 
-## Core gameplay loop
+Implemented and covered by automated tests (pure logic): inventory rules, crafting costs, placement validation, profile sanitising and migration.
 
-1. Explore an island and discover places, resources and fragments of its history.
-2. Gather materials through short, readable activities.
-3. Craft tools and build functional or decorative structures.
-4. Restore landmarks to unlock routes and new areas.
-5. Personalise the home island and invite other players to visit.
-6. Join cooperative expeditions and community restoration goals.
+Implemented but only verifiable inside Roblox Studio: island generation, ProximityPrompt gathering, HUD and placement preview, DataStore persistence with session locking, multiplayer visits and permissions, touch/gamepad behaviour.
 
-## Initial scope
+Nothing in this repository is published to Roblox, and no monetisation exists.
 
-The first playable milestone is deliberately small:
+## What is in the MVP
 
-- One starting island with a clear visual identity.
-- One controllable character and camera.
-- A small set of gatherable resources.
-- A server-authoritative inventory.
-- A limited crafting and placement system.
-- One restoration objective (the lighthouse).
-- Saving and loading of validated player progress.
-- A basic mobile-friendly HUD and interaction prompts.
+- Procedural Home Island per player (coast, grass, hill, shelter, dock and boat, vegetation, discovery points), generated from code with no external assets.
+- Resource nodes (driftwood, stone, fiber) with server-validated gathering and respawn.
+- Server-authoritative inventory with stack limits.
+- Crafting: plank, rope, stone brick, lantern.
+- Building: workbench, storage chest, lantern post, path stone and fence, with grid snapping, bounds, overlap and reserved-area validation, plus removal with a half refund.
+- Lighthouse restoration in three material stages, with a visible light at the end.
+- Persistence through DataStoreService: versioned profile, sanitising on load, session locking, bounded retries, autosave, save on leave and on server close. A failed load never overwrites stored data; the session plays with a temporary profile instead.
+- Multiplayer in one server: one island per player, sail-to-visit with owner permission, optional guest help, no trading.
+- Responsive HUD with objective, resources, inventory, crafting, building and visits panels, designed for mouse, touch and gamepad.
 
-Persistent visits, trading, player-created challenges, additional biomes and seasonal events are later milestones, not launch requirements.
+## Technology
+
+- Roblox Studio and the Roblox platform (PC, mobile, tablet, console where supported)
+- Luau
+- Rojo for filesystem to DataModel synchronisation
+- Git and GitHub
+- Lune for running the unit tests outside Studio
+
+No external packages or frameworks are used.
 
 ## Repository structure
 
 ```text
 .
-├── default.project.json
+├── default.project.json      Rojo project mapping
+├── aftman.toml               Pinned Rojo and Lune versions
 ├── src/
-│   ├── client/
-│   ├── server/
-│   └── shared/
-└── docs/
-    ├── GAME-DESIGN.md
-    ├── TECHNICAL-DESIGN.md
-    └── ROADMAP.md
+│   ├── client/               HUD, panels, placement preview (presentation only)
+│   ├── server/               Authoritative gameplay, world generation, persistence
+│   └── shared/               Config, pure logic, profile schema (unit tested)
+├── tests/
+│   └── run_tests.lua         Lune unit tests for the pure modules
+├── docs/
+│   ├── GAME-DESIGN.md
+│   ├── TECHNICAL-DESIGN.md
+│   ├── ROADMAP.md
+│   └── TESTING.md
 ```
 
-## Development status
+## Run it in Roblox Studio
 
-**Concept and technical foundation — in preparation.** This repository does not yet contain a validated playable build. All gameplay, persistence, multiplayer and device compatibility claims must be tested in Roblox Studio before being described as implemented.
+1. Install [Roblox Studio](https://create.roblox.com/) and sign in.
+2. Install the tools. With [Aftman](https://github.com/LPGhatguy/aftman): `aftman install` in the repository root. Or install Rojo 7.4.4 and Lune 0.8.9 manually.
+3. Install the Rojo Studio plugin (from the Rojo release or the Creator Marketplace) and enable it.
+4. Clone this repository and, from its root, run:
 
-## Local setup
+   ```bash
+   rojo serve default.project.json
+   ```
 
-1. Install Roblox Studio.
-2. Install the Rojo CLI and the Rojo Studio plugin.
-3. Clone the repository.
-4. Run `rojo serve default.project.json` from the repository root.
-5. Connect the Rojo plugin in Roblox Studio.
-6. Test with multiple clients using Studio's local server tools.
+5. In Roblox Studio, create a new **Baseplate** experience (or open your test place), open the Rojo plugin and click **Connect**.
+6. Press **Play**. You spawn on your island facing the lighthouse. Follow the objective bar: gather, craft, restore.
+7. To test multiplayer and visits, use **Test > Start** with 2 players in Studio.
+8. To test persistence, publish the place to a private test experience, enable **Game Settings > Security > Enable Studio Access to API Services** for that test place, then play, leave and rejoin. Never test against production data.
 
-Do not enable production DataStore access for development places. Use a separate test experience and test data.
+Alternatively, build a place file without the plugin:
 
-## Quality and security principles
+```bash
+rojo build default.project.json -o wayfarer.rbxlx
+```
 
-- The server owns inventory, crafting costs, rewards, progression and saved state.
-- The client requests actions; it never decides whether an action is valid.
-- Validate all RemoteEvent payloads, distance, rate and ownership on the server.
-- Treat all persisted data as untrusted and validate it when loading.
-- Use bounded retries and a session-locking strategy before public release.
-- Test touch controls, different aspect ratios, low-end devices and multiplayer edge cases.
-- Never commit secrets, private keys or personal data.
+and open `wayfarer.rbxlx` in Studio.
 
-## Documentation
+## Tests
 
-- [Game Design](docs/GAME-DESIGN.md)
-- [Technical Design](docs/TECHNICAL-DESIGN.md)
-- [Roadmap](docs/ROADMAP.md)
+```bash
+lune run tests/run_tests.lua
+```
 
-## Naming
+62 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md](docs/TESTING.md).
 
-WAYFARER. is a working title. Trademark, Roblox experience-name and username availability have not yet been checked.
+## Security model
+
+The client only sends requests. The server validates payload types, identifiers, distances, ownership, permissions, costs and request rate for every RemoteFunction, and re-derives world positions from the player's own island. Stored profiles are treated as untrusted and sanitised on load. There are no secrets in this repository.
+
+## Historical branches
+
+Earlier prototype branches are preserved untouched for reference. Current development happens on `main` and feature branches created from it.
+
+## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md). Next after Studio playtesting: first expedition island, journal, audio and art pass, then a closed alpha. Publishing, store page and any monetisation require explicit approval and are not part of the MVP.

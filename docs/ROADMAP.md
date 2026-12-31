@@ -4,53 +4,53 @@ This roadmap is milestone-based, not a promise of calendar dates. Each phase mus
 
 ## Phase 0 — Product and project foundation
 
-- [ ] Confirm camera and art direction with a small visual prototype.
-- [ ] Establish Rojo project mapping.
-- [ ] Establish Luau style, module boundaries and test conventions.
-- [ ] Create a greybox Home Island.
-- [ ] Define the first player journey and tutorial objective.
+- [ ] Confirm camera and art direction with a small visual prototype. (Third-person default; art pass pending Studio playtest.)
+- [x] Establish Rojo project mapping.
+- [x] Establish Luau style, module boundaries and test conventions.
+- [x] Create a greybox Home Island (procedural, per player).
+- [x] Define the first player journey and tutorial objective (objective bar).
 
 **Exit:** a new player can spawn, understand the lighthouse objective and navigate the test island.
 
 ## Phase 1 — Core interaction
 
-- [ ] Character movement and camera.
-- [ ] Contextual interaction prompts.
-- [ ] Resource nodes and gathering.
-- [ ] Server-authoritative inventory.
-- [ ] Basic crafting.
-- [ ] Mobile interaction controls.
+- [x] Character movement and camera (Roblox default, third-person).
+- [x] Contextual interaction prompts (ProximityPrompt).
+- [x] Resource nodes and gathering (server validated, respawn).
+- [x] Server-authoritative inventory.
+- [x] Basic crafting (plank, rope, brick, lantern).
+- [x] Mobile interaction controls (large touch targets; device test pending).
 
 **Exit:** a player can gather materials and craft a required repair component without client-side authority.
 
 ## Phase 2 — Building and restoration
 
-- [ ] Player plot boundaries.
-- [ ] Grid/snap placement.
-- [ ] Placement validation on server.
-- [ ] Workbench and storage.
-- [ ] Lighthouse repair sequence.
-- [ ] Visible world-state changes.
+- [x] Player plot boundaries (one island per player, build bounds).
+- [x] Grid/snap placement with ghost preview.
+- [x] Placement validation on server (bounds, overlap, reserved areas, limits, cost).
+- [x] Workbench and storage chest as buildable structures.
+- [x] Lighthouse repair sequence (three stages).
+- [x] Visible world-state changes (lamp lights, nodes respawn, structures persist).
 
 **Exit:** a player can build within their island and complete the lighthouse objective.
 
 ## Phase 3 — Persistence
 
-- [ ] Versioned save schema.
-- [ ] Load validation and migration.
-- [ ] Session locking.
-- [ ] Bounded retries and failure handling.
-- [ ] Duplicate-safe reward flow.
-- [ ] Rejoin and concurrency tests.
+- [x] Versioned save schema with sanitising and migration.
+- [x] Load validation and migration (unit tested).
+- [x] Session locking (DataStore UpdateAsync; Studio verification pending).
+- [x] Bounded retries and failure handling (temporary profile, never overwrite on failed load).
+- [x] Duplicate-safe reward flow (spend-before-grant, rate limits, unit tested).
+- [ ] Rejoin and concurrency tests. (Manual Studio checklist in TESTING.md.)
 
 **Exit:** progression survives rejoin and tested failure scenarios without data loss or duplication.
 
 ## Phase 4 — Social alpha
 
-- [ ] Small-server multiplayer tests.
-- [ ] Island visit permissions.
-- [ ] Guest interaction boundaries.
-- [ ] Cooperative restoration task.
+- [ ] Small-server multiplayer tests. (Implemented; Studio test pending.)
+- [x] Island visit permissions (owner toggles visits and guest help).
+- [x] Guest interaction boundaries (no building/removing on other islands).
+- [x] Cooperative restoration task (guests with help enabled contribute materials).
 - [ ] Reporting and moderation review.
 
 **Exit:** players can visit and cooperate without accessing or changing data they do not own.

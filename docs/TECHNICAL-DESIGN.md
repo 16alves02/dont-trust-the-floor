@@ -1,6 +1,6 @@
 # WAYFARER. — Technical Design
 
-**Status:** Proposed architecture; not yet implemented or validated.
+**Status:** Implemented for the MVP; pure logic unit tested, Studio behaviour pending manual verification (see TESTING.md).
 
 ## 1. Technology baseline
 
@@ -125,3 +125,17 @@ Test:
 
 ### Release gates
 No public release until critical data-loss, duplication, permission and remote-validation issues are resolved.
+
+
+## 10. As implemented
+
+- `src/shared/Config.lua` — items, recipes, structures, lighthouse stages, limits. Pure data.
+- `src/shared/Logic.lua` — inventory spend/add, placement validation, refunds. Pure, unit tested with Lune.
+- `src/shared/Profile.lua` — versioned profile defaults, sanitising and migration of untrusted stored data. Pure, unit tested.
+- `src/server/Main.server.lua` — session lifecycle, all RemoteFunction handlers with type, rate, distance, ownership and permission validation, gathering/crafting/building/restoration/visits, autosave, water rescue.
+- `src/server/WorldService.lua` — procedural island, lighthouse, dock, resource nodes, discovery points, placement models.
+- `src/server/StructureFactory.lua` — buildable structures from plain Parts; no external assets.
+- `src/server/DataService.lua` — DataStore load/save with session locking via `UpdateAsync`, bounded retries, read-only temporary profile when locked or when loading fails, so stored data is never overwritten by an empty profile.
+- `src/client/Main.client.lua` — HUD, panels, placement ghost preview, remove mode, visit controls. Presentation and input only.
+- Remotes are declared in `default.project.json` under `ReplicatedStorage/WayfarerRemotes`.
+- Placement coordinates sent by the client are island-local; the server re-derives world positions from the player's own island, so forged coordinates cannot target another player's island.

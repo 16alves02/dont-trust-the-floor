@@ -1,6 +1,6 @@
 # WAYFARER. — Game Design Document
 
-**Status:** Concept proposal  
+**Status:** MVP implemented; Studio playtest pending  
 **Target platform:** Roblox  
 **Genre:** Exploration / social sandbox / building  
 **Audience:** Players who enjoy discovery, creative expression, collection and cooperative play  
@@ -220,3 +220,10 @@ These require playtesting or explicit product decisions:
 - Final art direction and asset pipeline.
 - Save schema and session-locking implementation.
 - Whether community goals are global or regional.
+
+
+## 18. MVP as implemented
+
+The first playable milestone in this repository implements: one procedural Home Island per player in a shared server, driftwood/stone/fiber gathering with respawn, server-authoritative inventory, four crafting recipes (plank, rope, stone brick, lantern), five buildable structures with validated placement and removal, the three-stage lighthouse restoration, DataStore persistence with session locking, sail-to-visit multiplayer with owner-controlled visit and guest-help permissions, and a touch-friendly HUD with objective, inventory, crafting, building and visits panels.
+
+Deliberately not in the MVP: expeditions to other islands, trading, journal/collection, audio, final art, monetisation and publishing. Camera is standard third-person. Island model is plot-based in one server (one island per player, spaced apart), which keeps visits simple and state separated by owner.

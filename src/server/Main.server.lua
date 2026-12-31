@@ -27,10 +27,31 @@ local function remote(name)
 	return Remotes:WaitForChild(name)
 end
 
-Lighting.ClockTime = 14.6
-Lighting.Brightness = 2.2
-Lighting.Ambient = Color3.fromRGB(150, 165, 170)
-Lighting.OutdoorAmbient = Color3.fromRGB(170, 185, 190)
+-- Golden-hour art direction: warm sun, soft sea fog, gentle bloom.
+Lighting.ClockTime = 16.7
+Lighting.Brightness = 2.4
+Lighting.Ambient = Color3.fromRGB(165, 170, 165)
+Lighting.OutdoorAmbient = Color3.fromRGB(185, 195, 195)
+Lighting.FogColor = Color3.fromRGB(190, 220, 222)
+Lighting.FogStart = 400
+Lighting.FogEnd = 2400
+Lighting.GlobalShadows = true
+local atmosphere = Instance.new("Atmosphere")
+atmosphere.Density = 0.28
+atmosphere.Offset = 0.4
+atmosphere.Color = Color3.fromRGB(214, 236, 238)
+atmosphere.Decay = Color3.fromRGB(120, 170, 180)
+atmosphere.Parent = Lighting
+local bloom = Instance.new("BloomEffect")
+bloom.Intensity = 0.35
+bloom.Size = 24
+bloom.Threshold = 0.85
+bloom.Parent = Lighting
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Saturation = 0.12
+grade.Contrast = 0.05
+grade.TintColor = Color3.fromRGB(255, 244, 230)
+grade.Parent = Lighting
 
 local islandsFolder = Instance.new("Folder")
 islandsFolder.Name = "WayfarerIslands"

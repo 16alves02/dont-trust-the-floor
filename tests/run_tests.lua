@@ -8,6 +8,8 @@
 local Config = require("../src/shared/Config")
 local Logic = require("../src/shared/Logic")
 local Profile = require("../src/shared/Profile")
+local Catalog = require("../src/shared/Catalog")
+local Commerce = require("../src/shared/Commerce")
 
 local passed = 0
 local failed = 0
@@ -102,7 +104,11 @@ for itemId, def in Config.Items do
 	maxStacks[itemId] = def.maxStack
 end
 local function sanitize(raw)
-	return Profile.sanitize(raw, Config.ItemOrder, maxStacks, Config.Structures, Config.MaxPlacements, Config.BuildBounds, #Config.LighthouseStages)
+	return Profile.sanitize(raw, Config.ItemOrder, maxStacks, Config.Structures, Config.MaxPlacements, Config.BuildBounds, #Config.LighthouseStages, {
+		discoveries = Config.Discoveries,
+		missions = Config.Missions,
+		cosmetics = Catalog.Cosmetics,
+	})
 end
 
 local fresh = sanitize(nil)
@@ -137,7 +143,7 @@ eq("valid placement preserved", hostile.placements[1].id, "ok-1")
 check("guest help honoured when boolean true", hostile.allowHelp)
 eq("stats clamped", hostile.stats.gathered, 0)
 eq("stats floored", hostile.stats.crafted, 12)
-eq("profile version normalised", hostile.version, 1)
+eq("profile version normalised", hostile.version, 2)
 
 local legacy = sanitize({ inventory = { plank = 3 }, lighthouseStage = 1 })
 eq("legacy profile migrates inventory", legacy.inventory.plank, 3)
@@ -149,6 +155,67 @@ eq("legacy profile gets placements table", #legacy.placements, 0)
 local dupe = { plank = 6, stone = 4 }
 check("first lighthouse spend ok", Logic.spend(dupe, Config.LighthouseStages[1].cost))
 check("replayed lighthouse spend rejected", not Logic.spend(dupe, Config.LighthouseStages[1].cost))
+
+-- Profile v2: discoveries, missions, cosmetics, receipts
+local v2 = sanitize({
+	version = 1,
+	inventory = { copper = 5 },
+	discoveries = { quietCove = true, fakePlace = true, oldStones = "yes" },
+	claimedMissions = { firstGather = true, cheat = true },
+	ownedCosmetics = { driftwoodSail = true, harbourHouseStyle = true },
+	equippedCosmetic = "driftwoodSail",
+	processedReceipts = { "r1", "r1", "", 42 },
+})
+eq("v1 profile migrates to v2", v2.version, 2)
+check("valid discovery kept", v2.discoveries.quietCove == true)
+check("unknown discovery dropped", v2.discoveries.fakePlace == nil)
+check("non-boolean discovery dropped", v2.discoveries.oldStones == nil)
+check("valid claimed mission kept", v2.claimedMissions.firstGather == true)
+check("unknown mission dropped", v2.claimedMissions.cheat == nil)
+eq("equipped owned cosmetic kept", v2.equippedCosmetic, "driftwoodSail")
+eq("receipts deduplicated and cleaned", #v2.processedReceipts, 1)
+local unownedEquip = sanitize({ equippedCosmetic = "starChartSail", ownedCosmetics = {} })
+check("equipping unowned cosmetic cleared", unownedEquip.equippedCosmetic == nil)
+
+-- Catalogue integrity: proposals have no product IDs, allowlists empty
+for _, proposal in Catalog.ProductProposals do
+	check("proposal " .. proposal.name .. " grants real cosmetic", Catalog.Cosmetics[proposal.grantsCosmetic] ~= nil)
+	check("proposal " .. proposal.name .. " has no invented product id", proposal.productId == nil)
+	eq("proposal " .. proposal.name .. " marked proposed", proposal.status, "PROPOSED")
+end
+local allowlistCount = 0
+for _ in Catalog.ProductAllowlist do
+	allowlistCount += 1
+end
+eq("product allowlist empty until approval", allowlistCount, 0)
+
+-- Commerce receipt decisions
+local commerceProfile = sanitize(nil)
+local allowlist = { [12345] = "harbourHouseStyle" }
+local receipt = { PurchaseId = "purchase-1", PlayerId = 777, ProductId = 12345 }
+eq("valid receipt grants", Commerce.decide(commerceProfile, receipt, 777, allowlist, Catalog.Cosmetics).action, "grant")
+Commerce.applyGrant(commerceProfile, receipt, "harbourHouseStyle")
+check("grant records cosmetic", commerceProfile.ownedCosmetics.harbourHouseStyle == true)
+eq("replayed receipt is idempotent", Commerce.decide(commerceProfile, receipt, 777, allowlist, Catalog.Cosmetics).action, "already_processed")
+eq("unknown product never grants", Commerce.decide(commerceProfile, { PurchaseId = "x", PlayerId = 777, ProductId = 999 }, 777, allowlist, Catalog.Cosmetics).action, "unknown_product")
+eq("wrong player receipt invalid", Commerce.decide(commerceProfile, receipt, 888, allowlist, Catalog.Cosmetics).action, "invalid")
+eq("malformed receipt invalid", Commerce.decide(commerceProfile, { PurchaseId = "", PlayerId = 777, ProductId = 12345 }, 777, allowlist, Catalog.Cosmetics).action, "invalid")
+eq("empty allowlist grants nothing", Commerce.decide(commerceProfile, receipt, 777, Catalog.ProductAllowlist, Catalog.Cosmetics).action, "unknown_product")
+
+-- Missions and discoveries reference real rewards
+for missionId, mission in Config.Missions do
+	for itemId in mission.reward do
+		check("mission " .. missionId .. " reward " .. itemId, Config.Items[itemId] ~= nil)
+	end
+	if mission.grantsCosmetic then
+		check("mission " .. missionId .. " cosmetic exists", Catalog.Cosmetics[mission.grantsCosmetic] ~= nil)
+	end
+end
+for discoveryId, def in Config.Discoveries do
+	for itemId in def.reward do
+		check("discovery " .. discoveryId .. " reward " .. itemId, Config.Items[itemId] ~= nil)
+	end
+end
 
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then

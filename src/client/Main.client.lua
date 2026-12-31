@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("WayfarerShared")
 local Config = require(Shared:WaitForChild("Config"))
+local Catalog = require(Shared:WaitForChild("Catalog"))
 local Logic = require(Shared:WaitForChild("Logic"))
 local Remotes = ReplicatedStorage:WaitForChild("WayfarerRemotes")
 
@@ -158,7 +159,9 @@ local inventoryPanel, inventoryList = panel("InventoryPanel", "Inventory")
 local craftPanel, craftList = panel("CraftPanel", "Crafting")
 local buildPanel, buildList = panel("BuildPanel", "Build")
 local visitPanel, visitList = panel("VisitPanel", "Sail / Visits")
-local panels = { inventoryPanel, craftPanel, buildPanel, visitPanel }
+local journalPanel, journalList = panel("JournalPanel", "Journal & Missions")
+local stylePanel, styleList = panel("StylePanel", "Style")
+local panels = { inventoryPanel, craftPanel, buildPanel, visitPanel, journalPanel, stylePanel }
 
 local function togglePanel(target)
 	for _, p in panels do
@@ -168,8 +171,8 @@ local function togglePanel(target)
 end
 
 local menu = Instance.new("Frame")
-menu.Size = UDim2.new(0, 76, 0, 312)
-menu.Position = UDim2.new(0, 12, 0.5, -156)
+menu.Size = UDim2.new(0, 76, 0, 444)
+menu.Position = UDim2.new(0, 12, 0.5, -222)
 menu.BackgroundTransparency = 1
 menu.Parent = gui
 local menuLayout = Instance.new("UIListLayout")
@@ -188,6 +191,8 @@ menuButton("Bag", inventoryPanel)
 menuButton("Craft", craftPanel)
 menuButton("Build", buildPanel)
 menuButton("Sail", visitPanel)
+menuButton("Journal", journalPanel)
+menuButton("Style", stylePanel)
 
 local homeButton = button(gui, "Home", UDim2.new(0, 92, 0, 52), UDim2.new(1, -104, 1, -64), TEAL_DARK)
 
@@ -252,7 +257,7 @@ local function refreshHud()
 	end
 	objectiveLabel.Text = "Objective: " .. state.objective
 	local parts = {}
-	for _, itemId in { "driftwood", "stone", "fiber", "plank", "rope", "brick", "lantern" } do
+	for _, itemId in { "driftwood", "stone", "fiber", "plank", "rope", "brick", "lantern", "copper", "herb" } do
 		table.insert(parts, string.format("%s %d", Config.Items[itemId].name, state.inventory[itemId] or 0))
 	end
 	resourceLabel.Text = table.concat(parts, "   ")
@@ -475,6 +480,16 @@ refreshPanels = function()
 	end)
 	-- Visits
 	clearList(visitList)
+	local expeditionFrame = row(visitList, 72)
+	label(expeditionFrame, "Verdant Reach expedition", UDim2.new(1, -120, 0, 28), UDim2.new(0, 12, 0, 2), 16, INK)
+	label(expeditionFrame, if state.lighthouseStage >= Config.Expedition.unlockStage then "Copper, herbs and ruins await." else "Restore the lighthouse base to open this route.", UDim2.new(1, -120, 0, 30), UDim2.new(0, 12, 0, 32), 13, TEAL_DARK)
+	local expeditionButton = button(expeditionFrame, "Sail", UDim2.new(0, 84, 0, 48), UDim2.new(1, -96, 0, 12), TEAL)
+	expeditionButton.MouseButton1Click:Connect(function()
+		local result = invoke("SailExpedition")
+		if result and result.ok then
+			visitPanel.Visible = false
+		end
+	end)
 	local permFrame = row(visitList, 108)
 	label(permFrame, "Your island", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0, 2), 17, INK)
 	local visitsToggle = button(
@@ -521,6 +536,57 @@ refreshPanels = function()
 	if #state.directory <= 1 then
 		local frame = row(visitList, 56)
 		label(frame, "No other wayfarers in this server yet. Invite a friend to test visits.", UDim2.new(1, -24, 1, 0), UDim2.new(0, 12, 0, 0), 14, INK)
+	end
+	-- Journal and missions
+	clearList(journalList)
+	local function missionProgress(mission)
+		if mission.kind == "discoveries" then
+			local count = 0
+			for _ in state.discoveries or {} do
+				count += 1
+			end
+			return count
+		elseif mission.kind == "lighthouseStage" then
+			return state.lighthouseStage
+		else
+			return (state.stats and state.stats[mission.kind]) or 0
+		end
+	end
+	for _, missionId in Config.MissionOrder do
+		local mission = Config.Missions[missionId]
+		local progress = missionProgress(mission)
+		local claimed = state.claimedMissions and state.claimedMissions[missionId]
+		local frame = row(journalList, 62)
+		label(frame, mission.title, UDim2.new(1, -120, 0, 28), UDim2.new(0, 12, 0, 2), 15, INK)
+		label(frame, string.format("%d / %d", math.min(progress, mission.target), mission.target), UDim2.new(1, -120, 0, 24), UDim2.new(0, 12, 0, 32), 13, TEAL_DARK)
+		local claimButton = button(frame, if claimed then "Done" else "Claim", UDim2.new(0, 84, 0, 44), UDim2.new(1, -96, 0, 9), if claimed then Color3.fromRGB(150, 150, 144) elseif progress >= mission.target then TEAL else TEAL_DARK)
+		claimButton.MouseButton1Click:Connect(function()
+			invoke("ClaimMission", missionId)
+		end)
+	end
+	for _, discoveryId in Config.DiscoveryOrder do
+		local def = Config.Discoveries[discoveryId]
+		local found = state.discoveries and state.discoveries[discoveryId]
+		local frame = row(journalList, 62)
+		label(frame, if found then def.title else "Undiscovered", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0, 2), 15, INK)
+		label(frame, if found then def.text else "Keep exploring. The archipelago remembers.", UDim2.new(1, -24, 0, 30), UDim2.new(0, 12, 0, 30), 13, TEAL_DARK)
+	end
+	-- Style / cosmetics. Premium items are proposals, not purchasable.
+	clearList(styleList)
+	for _, cosmeticId in Catalog.CosmeticOrder do
+		local def = Catalog.Cosmetics[cosmeticId]
+		local owned = state.ownedCosmetics and state.ownedCosmetics[cosmeticId]
+		local equipped = state.equippedCosmetic == cosmeticId
+		local frame = row(styleList, 72)
+		label(frame, def.name, UDim2.new(1, -120, 0, 28), UDim2.new(0, 12, 0, 2), 15, INK)
+		local sourceText = if owned then "Owned" elseif def.source == "earnable" then "Earnable in game" else "Premium, coming later"
+		label(frame, sourceText .. " · " .. def.description, UDim2.new(1, -120, 0, 36), UDim2.new(0, 12, 0, 30), 12, TEAL_DARK)
+		if owned then
+			local equipButton = button(frame, if equipped then "Equipped" else "Equip", UDim2.new(0, 84, 0, 44), UDim2.new(1, -96, 0, 14), if equipped then TEAL_DARK else TEAL)
+			equipButton.MouseButton1Click:Connect(function()
+				invoke("EquipCosmetic", if equipped then nil else cosmeticId)
+			end)
+		end
 	end
 end
 

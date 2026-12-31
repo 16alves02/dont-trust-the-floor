@@ -15,7 +15,7 @@ export type StructureDef = {
 local Config = {}
 
 Config.GameName = "WAYFARER."
-Config.ProfileVersion = 1
+Config.ProfileVersion = 2
 Config.DataStoreName = "WayfarerProfiles_v1"
 
 Config.IslandSpacing = 500
@@ -38,15 +38,19 @@ Config.Items = {
 	rope = { name = "Rope", description = "Braided fiber rope.", maxStack = 999 },
 	brick = { name = "Stone Brick", description = "Shaped stone for lasting repairs.", maxStack = 999 },
 	lantern = { name = "Lantern", description = "A warm light for paths and the lighthouse.", maxStack = 99 },
+	copper = { name = "Copper", description = "Warm metal from Verdant Reach veins.", maxStack = 999 },
+	herb = { name = "Verdant Herb", description = "Fragrant leaves from the Reach.", maxStack = 999 },
 } :: { [string]: ItemDef }
 
-Config.ItemOrder = { "driftwood", "stone", "fiber", "plank", "rope", "brick", "lantern" }
+Config.ItemOrder = { "driftwood", "stone", "fiber", "plank", "rope", "brick", "lantern", "copper", "herb" }
 
 -- Resources that can be gathered from world nodes, and how much one gather gives.
 Config.GatherYield = {
 	driftwood = 2,
 	stone = 2,
 	fiber = 2,
+	copper = 2,
+	herb = 2,
 } :: { [string]: number }
 
 Config.Recipes = {
@@ -87,6 +91,20 @@ Config.Structures = {
 		footprint = 2,
 		height = 0.4,
 	},
+	garden = {
+		name = "Herb Garden",
+		description = "A small bed of verdant herbs.",
+		cost = { plank = 3, herb = 2 },
+		footprint = 3,
+		height = 1.6,
+	},
+	fountain = {
+		name = "Copper Fountain",
+		description = "A quiet fountain with copper trim.",
+		cost = { brick = 4, copper = 3 },
+		footprint = 3,
+		height = 4,
+	},
 	fence = {
 		name = "Fence",
 		description = "A short driftwood fence.",
@@ -96,7 +114,7 @@ Config.Structures = {
 	},
 } :: { [string]: StructureDef }
 
-Config.StructureOrder = { "workbench", "chest", "lanternPost", "pathStone", "fence" }
+Config.StructureOrder = { "workbench", "chest", "lanternPost", "pathStone", "fence", "garden", "fountain" }
 
 -- Lighthouse restoration stages. Stage 0 is the broken lighthouse.
 Config.LighthouseStages = {
@@ -110,6 +128,36 @@ Config.Objectives = {
 	"Craft stone bricks and rope. Rebuild the lighthouse stonework (4 bricks, 3 rope).",
 	"Craft two lanterns. Restore the lighthouse light (2 lanterns, 4 planks).",
 	"The lighthouse shines again. The dock route is open: visit other wayfarers and keep building your island.",
+}
+
+
+-- Discoveries recorded in the journal. Reward granted once, server-side.
+Config.Discoveries = {
+	quietCove = { title = "The Quiet Cove", text = "Someone carved a small spiral into this stone, long ago.", reward = { fiber = 2 } },
+	oldStones = { title = "Old Stones", text = "Three standing stones face the lighthouse, as if waiting.", reward = { stone = 2 } },
+	northLookout = { title = "North Lookout", text = "On a clear day, other islands shimmer on the horizon.", reward = { driftwood = 2 } },
+	verdantRuins = { title = "Verdant Ruins", text = "A doorway with no house. The forest kept the rest.", reward = { herb = 3 } },
+	copperVein = { title = "Copper Vein", text = "The rock glows warm where the copper runs.", reward = { copper = 3 } },
+	keeperCache = { title = "Keeper's Cache", text = "A tin box, a dry match, and a note: mind the light.", reward = { plank = 2, rope = 1 } },
+}
+Config.DiscoveryOrder = { "quietCove", "oldStones", "northLookout", "verdantRuins", "copperVein", "keeperCache" }
+
+-- Missions: progress is derived from server stats; rewards claimed once.
+-- kind: gathered | crafted | built | restored | discoveries | lighthouseStage
+Config.Missions = {
+	firstGather = { title = "Gather 10 resources", kind = "gathered", target = 10, reward = { fiber = 4 } },
+	firstCraft = { title = "Craft 5 items", kind = "crafted", target = 5, reward = { plank = 2 } },
+	firstBuild = { title = "Build 3 structures", kind = "built", target = 3, reward = { lantern = 1 } },
+	lighthouseLit = { title = "Restore the lighthouse", kind = "lighthouseStage", target = 3, reward = { copper = 4 }, grantsCosmetic = "driftwoodSail" },
+	explorer = { title = "Find 4 discoveries", kind = "discoveries", target = 4, reward = { herb = 4 }, grantsCosmetic = "verdantCloak" },
+	keeper = { title = "Find every discovery", kind = "discoveries", target = 6, reward = { copper = 6 }, grantsCosmetic = "keeperLantern" },
+}
+Config.MissionOrder = { "firstGather", "firstCraft", "firstBuild", "lighthouseLit", "explorer", "keeper" }
+
+Config.Expedition = {
+	name = "Verdant Reach",
+	unlockStage = 1,
+	origin = { x = 0, y = 0, z = -900 },
 }
 
 return Config

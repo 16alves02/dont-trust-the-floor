@@ -19,7 +19,8 @@ Sem grind diário, sem timers de energia, sem pay-to-win. O progresso vem de exp
 - **Farol em três fases** de materiais, com luz visível no fim. A base restaurada desbloqueia a expedição.
 - **Verdant Reach**: ilha de expedição partilhada, com recolha cooperativa de copper e herbs, ruínas, musgo e trepadeiras.
 - **Diário e missões**: 6 descobertas e 6 missões, com recompensas de recursos e cosméticos ganháveis, atribuídas uma só vez no servidor.
-- **Pesca na doca** ao fim da tarde e coleção de conchas, sem pressão nem recompensas por obrigação diária.
+- **Pesca na doca** ao fim da tarde, com raridade do peixe escrita em texto, e coleção de conchas, sem pressão nem recompensas por obrigação diária.
+- **Detalhes vivos**: atmosfera dinâmica do dia, micro-biomas, pontos de interesse escondidos, ilhas no horizonte que se revelam com as fases do farol, plantar rebentos, lugares na fogueira, livro de visitas e memórias do diário com datas.
 - **Visitas multiplayer**: servidor pensado para um máximo de **8 jogadores**, uma ilha por jogador. Navegar até à ilha de outro só com permissão do dono, e ajudar a recolher ou restaurar só se o dono ativar essa opção. Não há trading.
 - **Cosméticos ganháveis** a jogar. O modelo pensado é free-to-play com cosméticos premium opcionais no futuro, nunca vantagens de gameplay. Hoje nada é comprável: não existem product IDs e a allowlist do servidor está vazia.
 
@@ -99,7 +100,7 @@ Em revisão no [PR #10](https://github.com/16alves02/dont-trust-the-floor/pull/1
 Trabalho em aberto:
 
 - [PR #10](https://github.com/16alves02/dont-trust-the-floor/pull/10): 32 melhorias (tutorial, bússola, acessibilidade, anti-exploit, backup de save), 215/215 testes Lune, por rever e aprovar.
-- PR #9, em paralelo, toca ficheiros comuns com o #10: o segundo a fazer merge vai precisar de rebase.
+- O PR #9 (28 melhorias) já está merged no `main` e toca ficheiros comuns com o #10, por isso o #10 vai precisar de rebase antes do merge.
 - Renomear o repositório para `wayfarer` nas Settings do GitHub (manual).
 
 Próximos passos, por ordem:

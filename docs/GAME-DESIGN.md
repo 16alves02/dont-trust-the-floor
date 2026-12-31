@@ -146,22 +146,52 @@ Avoid a single endless level number that makes exploration feel like a grind. Th
 
 ## 12. Economy and monetisation
 
-The core experience should be free to play. Monetisation, if introduced, should be cosmetic and transparent.
+### 12.1 Recommended business model
 
-Potential future offerings:
-- Cosmetic building themes.
-- Character outfits and accessories.
-- Decorative effects.
-- Optional supporter bundle.
+**Recommended proposal: free-to-play with optional premium content.** This is the preferred commercial direction for planning, but remains subject to explicit confirmation before implementation or publication.
 
-Explicit exclusions:
-- Pay-to-win tools or boosts.
-- Paid randomised loot.
-- Paid energy or forced waiting.
-- Purchasable competitive advantage.
-- Monetisation that blocks core restoration or exploration.
+The game should be free to enter. Revenue should come from optional cosmetic products and social options that do not compromise the core experience.
 
-No monetisation is part of the MVP.
+### 12.2 Offer catalogue
+
+| Offer | Examples | Model | Priority |
+|---|---|---|---|
+| Island customisation | Architectural themes, gardens, paths, lighting, decorative sets | Passes or curated products | High |
+| Player cosmetics | Outfits, accessories, backpacks, emotes, visual tool skins | Passes or products | High |
+| Exploration cosmetics | Boat skins, sails, travel effects and accessories | Passes or products | High |
+| Supporter collection | Cosmetic bundle and supporter title | One-time bundle/pass | Medium |
+| Seasonal collections | Themed cosmetics and decorative sets | Transparent cosmetic products | Medium |
+| Private servers | Optional spaces for friends and groups | Roblox private-server pricing | Medium |
+| Membership | Recurring cosmetic drops or sustainable benefits | Roblox subscription | Future |
+| Creator Rewards | Eligible engagement and audience-growth earnings | Roblox programme | Opportunistic; not guaranteed |
+
+Do not promise exact prices, revenue or eligibility until the offer, market and current Roblox rules have been reviewed.
+
+### 12.3 Fairness rules
+
+- The full core loop — exploration, lighthouse restoration, crafting progression and access to essential regions — must be achievable without Robux.
+- No paid power, combat advantage, resource multiplier or exclusive progression gate.
+- No paid energy, forced waiting or paid skip that undermines the intended pace.
+- No paid randomised rewards or loot boxes.
+- Never make a free player feel that their island is incomplete or inferior for lack of purchases.
+- Clearly disclose what each offer contains, whether it is permanent or recurring, and any limitations.
+- Seasonal content must not make core gameplay inaccessible to players who miss an event.
+- Avoid pressure tactics, misleading scarcity and purchase prompts that interrupt play.
+
+### 12.4 Economy separation
+
+Maintain separate concepts and records for:
+- **Gameplay resources:** materials earned through play and used for crafting/restoration.
+- **Cosmetic ownership:** entitlements to cosmetic assets, themes and appearance options.
+- **Roblox purchases:** platform-managed passes, developer products and subscriptions.
+
+Robux purchases must not be treated as ordinary material grants. A cosmetic purchase should unlock the promised entitlement without changing resource balances or progression power.
+
+### 12.5 Rollout
+
+Do not launch monetisation in the first prototype. First prove that the free experience is fun, understandable and stable. Then test a small, curated cosmetic catalogue with clear value. Add recurring subscriptions only when the team can reliably deliver recurring benefits.
+
+Detailed offer design, technical safeguards and metrics are in [MONETIZATION.md](MONETIZATION.md).
 
 ## 13. Accessibility and device support
 
@@ -196,7 +226,7 @@ The MVP is ready for external playtesting only when:
 - Public user-generated scripts or unrestricted level editor.
 - Procedural infinite world.
 - Combat, hunger or thirst survival systems.
-- Native app outside Roblox.
+- Native app outside Roblox.\n- Real-money purchase implementation before the free gameplay loop is validated.
 - Cross-platform account system outside Roblox.
 
 ## 16. Product risks
@@ -209,7 +239,7 @@ The MVP is ready for external playtesting only when:
 | Data loss or duplication | Server authority, validation, session locking and failure tests |
 | Moderation burden | Curated interactions and Roblox safety tools |
 | Mobile controls feel secondary | Design and test touch controls from the first prototype |
-| Roblox discovery is competitive | Distinct visual identity, polished onboarding and repeatable social moments |
+| Roblox discovery is competitive | Distinct visual identity, polished onboarding and repeatable social moments |\n| Monetisation damages trust | Cosmetic-first catalogue, transparent offers and free core progression |
 
 ## 17. Open decisions
 
@@ -219,4 +249,4 @@ These require playtesting or explicit product decisions:
 - Island instance model: reserved server, plot-based server or teleport-based private instance.
 - Final art direction and asset pipeline.
 - Save schema and session-locking implementation.
-- Whether community goals are global or regional.
+- Whether community goals are global or regional.\n- Final confirmation of the free-to-play plus premium-content business model.\n- Initial cosmetic catalogue and pricing, after audience and value testing.

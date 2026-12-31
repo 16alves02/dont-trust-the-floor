@@ -116,6 +116,13 @@ Config.Structures = {
 		footprint = 3,
 		height = 2,
 	},
+	sapling = {
+		name = "Sapling",
+		description = "Plant a young tree and watch your island grow.",
+		cost = { fiber = 3, herb = 1 },
+		footprint = 2,
+		height = 5,
+	},
 	shellChime = {
 		name = "Shell Chime",
 		description = "Shells that sing when the sea breeze passes.",
@@ -132,7 +139,7 @@ Config.Structures = {
 	},
 } :: { [string]: StructureDef }
 
-Config.StructureOrder = { "workbench", "chest", "lanternPost", "pathStone", "fence", "garden", "fountain", "campfire", "shellChime" }
+Config.StructureOrder = { "workbench", "chest", "lanternPost", "pathStone", "fence", "garden", "fountain", "campfire", "shellChime", "sapling" }
 
 -- Lighthouse restoration stages. Stage 0 is the broken lighthouse.
 Config.LighthouseStages = {

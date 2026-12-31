@@ -4,8 +4,8 @@
     "$className": "DataModel",
     "Lighting": {
       "$properties": {
-        "Brightness": 2.2,
-        "ClockTime": 14.6
+        "Brightness": 2.4,
+        "ClockTime": 16.7
       }
     },
     "ReplicatedStorage": {
@@ -65,6 +65,13 @@
         "WayfarerClient": {
           "$path": "src/client"
         }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 128,
+        "StreamingTargetRadius": 512
       }
     }
   }

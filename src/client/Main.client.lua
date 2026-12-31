@@ -29,6 +29,8 @@ local placingStructureId = nil
 local placingRotation = 0
 local ghost = nil
 local removeMode = false
+local inventoryFilter = "all"
+local textScaleBoost = 1
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "WayfarerGui"
@@ -391,6 +393,7 @@ local function updateGhost()
 		* CFrame.Angles(0, math.rad(placingRotation), 0)
 	local inBounds = math.abs(localX) <= Config.BuildBounds and math.abs(localZ) <= Config.BuildBounds
 	ghost.Color = if inBounds then TEAL else CORAL
+	confirmButton.Text = if inBounds then "Place here" else "Out of bounds"
 	ghost:SetAttribute("LocalX", localX)
 	ghost:SetAttribute("LocalZ", localZ)
 end
@@ -469,21 +472,39 @@ refreshPanels = function()
 	if not state then
 		return
 	end
-	-- Inventory
+	-- Inventory with filters (accessibility: find things fast)
 	clearList(inventoryList)
+	local filterFrame = row(inventoryList, 48)
+	for i, filter in { "all", "resources", "crafted", "keepsakes" } do
+		local fb = button(filterFrame, filter, UDim2.new(0, 72, 0, 36), UDim2.new(0, 8 + (i - 1) * 78, 0, 6), if inventoryFilter == filter then TEAL else TEAL_DARK)
+		fb.TextSize = 13
+		fb.MouseButton1Click:Connect(function()
+			inventoryFilter = filter
+			refreshPanels()
+		end)
+	end
+	local resourceItems = { driftwood = true, stone = true, fiber = true, copper = true, herb = true }
+	local keepsakeItems = { shell = true, fish = true }
 	for _, itemId in Config.ItemOrder do
+		local show = inventoryFilter == "all"
+			or (inventoryFilter == "resources" and resourceItems[itemId])
+			or (inventoryFilter == "keepsakes" and keepsakeItems[itemId])
+			or (inventoryFilter == "crafted" and not resourceItems[itemId] and not keepsakeItems[itemId])
+		if show then
 		local def = Config.Items[itemId]
 		local frame = row(inventoryList, 56)
 		label(frame, def.name, UDim2.new(0, 170, 0, 28), UDim2.new(0, 12, 0, 2), 17, INK)
 		label(frame, def.description, UDim2.new(1, -90, 0, 24), UDim2.new(0, 12, 0, 28), 13, TEAL_DARK)
 		label(frame, tostring(state.inventory[itemId] or 0), UDim2.new(0, 60, 1, 0), UDim2.new(1, -72, 0, 0), 22, INK, Enum.TextXAlignment.Right)
+		end
 	end
-	-- Crafting
+	-- Crafting, grouped with category labels
 	clearList(craftList)
 	for _, recipeId in Config.RecipeOrder do
 		local recipe = Config.Recipes[recipeId]
 		local frame = row(craftList, 64)
-		label(frame, recipe.name, UDim2.new(0, 170, 0, 28), UDim2.new(0, 12, 0, 2), 17, INK)
+		local category = if recipeId == "lantern" then "Utility" else "Building"
+		label(frame, recipe.name .. "  ·  " .. category, UDim2.new(0, 210, 0, 28), UDim2.new(0, 12, 0, 2), 16, INK)
 		label(frame, "Needs " .. costText(recipe.cost), UDim2.new(1, -120, 0, 24), UDim2.new(0, 12, 0, 32), 13, TEAL_DARK)
 		local affordable = Logic.canAfford(state.inventory, recipe.cost)
 		local craftButton = button(frame, "Craft", UDim2.new(0, 84, 0, 44), UDim2.new(1, -96, 0, 10), if affordable then TEAL else Color3.fromRGB(150, 150, 144))
@@ -584,8 +605,14 @@ refreshPanels = function()
 		local frame = row(visitList, 56)
 		label(frame, "No other wayfarers in this server yet. Invite a friend to test visits.", UDim2.new(1, -24, 1, 0), UDim2.new(0, 12, 0, 0), 14, INK)
 	end
-	-- Journal and missions
+	-- Journal and missions: guide first, then milestones and memories
 	clearList(journalList)
+	local guideFrame = row(journalList, 72)
+	label(guideFrame, "Keeper's journal", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0, 2), 16, INK)
+	label(guideFrame, "Gather, craft, restore the lighthouse, then sail to Verdant Reach. No hurry. The island waits.", UDim2.new(1, -24, 0, 38), UDim2.new(0, 12, 0, 30), 13, TEAL_DARK)
+	local collectionFrame = row(journalList, 62)
+	label(collectionFrame, "Collections", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0, 2), 16, INK)
+	label(collectionFrame, string.format("Shells %d · Fish %d · Discoveries %d / %d", state.inventory.shell or 0, state.inventory.fish or 0, (function() local c = 0 for _ in state.discoveries or {} do c += 1 end return c end)(), #Config.DiscoveryOrder), UDim2.new(1, -24, 0, 24), UDim2.new(0, 12, 0, 32), 13, TEAL_DARK)
 	local function missionProgress(mission)
 		if mission.kind == "discoveries" then
 			local count = 0
@@ -616,7 +643,8 @@ refreshPanels = function()
 		local found = state.discoveries and state.discoveries[discoveryId]
 		local frame = row(journalList, 62)
 		label(frame, if found then def.title else "Undiscovered", UDim2.new(1, -24, 0, 28), UDim2.new(0, 12, 0, 2), 15, INK)
-		label(frame, if found then def.text else "Keep exploring. The archipelago remembers.", UDim2.new(1, -24, 0, 30), UDim2.new(0, 12, 0, 30), 13, TEAL_DARK)
+		local dateText = found and state.discoveryDates and state.discoveryDates[discoveryId]
+		label(frame, if found then def.text .. (if dateText then "  (" .. dateText .. ")" else "") else "Keep exploring. The archipelago remembers.", UDim2.new(1, -24, 0, 30), UDim2.new(0, 12, 0, 30), 13, TEAL_DARK)
 	end
 	-- Style / cosmetics. Premium items are proposals, not purchasable.
 	clearList(styleList)
@@ -680,4 +708,26 @@ task.spawn(function()
 	end
 end)
 
-game:GetService("RunService").RenderStepped:Connect(updateGhost)
+local swayParts = {}
+local swayTimer = 0
+game:GetService("RunService").RenderStepped:Connect(function(delta)
+	updateGhost()
+	swayTimer += delta
+	if swayTimer < 0.5 then
+		return
+	end
+	swayTimer = 0
+	if #swayParts == 0 then
+		for _, descendant in Workspace:GetDescendants() do
+			if descendant.Name == "Banner" or descendant.Name == "Flag" then
+				table.insert(swayParts, descendant)
+			end
+		end
+	end
+	local t = os.clock()
+	for _, part in swayParts do
+		if part.Parent then
+			part.CFrame = part.CFrame * CFrame.Angles(0, math.sin(t * 2 + part.Position.X) * 0.01, 0)
+		end
+	end
+end)

@@ -242,13 +242,33 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	disc(model, "FoamRing", 82, 0.6, at(Vector3.new(0, -2.1, 0)), WHITE, Enum.Material.SmoothPlastic)
 	disc(model, "Meadow", 40, 1, at(Vector3.new(-8, -0.1, 6)), GRASS_DARK, Enum.Material.Grass)
 	disc(model, "MeadowLight", 26, 0.8, at(Vector3.new(24, -0.05, 18)), LEAF_LIGHT, Enum.Material.Grass)
+	-- Microbiomes: rocky north, forest west, sunny clearing east.
+	disc(model, "RockyZone", 22, 0.7, at(Vector3.new(30, -0.02, -38)), Color3.fromRGB(168, 166, 156), Enum.Material.Rock)
+	disc(model, "ForestFloor", 24, 0.7, at(Vector3.new(-38, -0.02, -16)), Color3.fromRGB(70, 128, 76), Enum.Material.Grass)
+	-- Hidden points of interest: message bottle, wreck, odd tree.
+	local bottle = part(model, "MessageBottle", Vector3.new(0.8, 1.6, 0.8), CFrame.new(at(Vector3.new(-60, 0.6, 44))) * CFrame.Angles(0, 0, math.rad(70)), Color3.fromRGB(90, 180, 170), Enum.Material.Glass, Enum.PartType.Cylinder)
+	bottle.CanCollide = false
+	for i = 1, 4 do
+		part(model, "WreckPlank", Vector3.new(6, 0.5, 1.6), CFrame.new(at(Vector3.new(58, 0.4, 18 + i * 1.8))) * CFrame.Angles(0, i * 0.4, math.rad(6)), WOOD_DARK, Enum.Material.WoodPlanks)
+	end
+	tree(model, at(Vector3.new(-52, 0, -44)), 1.9)
+	-- Distant horizon silhouettes, revealed as the lighthouse returns.
+	island.horizonLights = {}
+	for i, offset in { Vector3.new(-420, 0, -520), Vector3.new(380, 0, -620), Vector3.new(-80, 0, -760) } do
+		local isle = disc(model, "HorizonIsland", 60 + i * 18, 14, at(offset + Vector3.new(0, -4, 0)), Color3.fromRGB(96, 140, 132), Enum.Material.Grass)
+		isle.CanCollide = false
+		local beacon = part(model, "HorizonBeacon", Vector3.new(3, 3, 3), CFrame.new(at(offset + Vector3.new(0, 16, 0))), LAMP, Enum.Material.Neon, Enum.PartType.Ball)
+		beacon.CanCollide = false
+		beacon.Transparency = 1
+		table.insert(island.horizonLights, beacon)
+	end
 	pathStones(model, at, Vector3.new(0, 0, 34), Vector3.new(0, 0, -26), 11)
 	pathStones(model, at, Vector3.new(0, 0, 34), Vector3.new(0, 0, 52), 4)
 	pathStones(model, at, Vector3.new(0, 0, 30), Vector3.new(-16, 0, 26), 4)
 	lanternPost(model, at, Vector3.new(4.5, 0, 22))
 	lanternPost(model, at, Vector3.new(-4.5, 0, 2))
 	lanternPost(model, at, Vector3.new(4.5, 0, -18))
-	decorate(model, at, 3)
+	decorate(model, at, owner.UserId % 97) -- deterministic per-player seed
 	-- Lighthouse hill (top at y = 6) with steps up the south side.
 	disc(model, "Hill", 20, 6, at(Vector3.new(0, 3, -48)), GRASS_DARK, Enum.Material.Grass)
 	for i = 1, 5 do
@@ -453,6 +473,17 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 		callbacks.onRestore(player, island)
 	end)
 	island.restorePrompt = restorePrompt
+	-- Scaffold while broken, removed as restoration progresses.
+	local scaffold = Instance.new("Model")
+	scaffold.Name = "Scaffold"
+	scaffold.Parent = lighthouse
+	for _, x in { -6.5, 6.5 } do
+		part(scaffold, "ScaffoldPost", Vector3.new(0.6, 22, 0.6), CFrame.new(basePos + Vector3.new(x, 11, 4)), WOOD, Enum.Material.Wood)
+	end
+	for i = 1, 3 do
+		part(scaffold, "ScaffoldPlank", Vector3.new(14, 0.5, 2.4), CFrame.new(basePos + Vector3.new(0, i * 7, 4)), WOOD, Enum.Material.WoodPlanks)
+	end
+	island.scaffold = scaffold
 
 	-- Dock and boat
 	local dock = Instance.new("Model")
@@ -486,6 +517,11 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	local dockPrompt = prompt(dockPost, "Sail", "Visit other wayfarers", 0.3)
 	dockPrompt.Triggered:Connect(function(player)
 		callbacks.onDock(player, island)
+	end)
+	local guestbook = part(dock, "Guestbook", Vector3.new(2.4, 3, 0.4), CFrame.new(at(Vector3.new(-3, 2.2, 50))), WOOD, Enum.Material.WoodPlanks)
+	local guestPrompt = prompt(guestbook, "Sign guestbook", "Leave a kind word", 0.3)
+	guestPrompt.Triggered:Connect(function(player)
+		callbacks.onGuestbook(player, island)
 	end)
 	local fishPost = part(dock, "FishingPost", Vector3.new(0.7, 4.6, 0.7), CFrame.new(at(Vector3.new(3, 2.4, 68))), WOOD_DARK, Enum.Material.Wood)
 	local fishPrompt = prompt(fishPost, "Fish", "Golden-hour fishing", 0.4)
@@ -639,13 +675,24 @@ function WorldService.setNodeAvailable(node, available)
 end
 
 function WorldService.applyLighthouseStage(island, stage)
+	if island.horizonLights then
+		for i, beacon in island.horizonLights do
+			beacon.Transparency = if stage >= i then 0 else 1
+		end
+	end
 	if stage >= 3 then
 		island.lamp.Color = LAMP
 		island.lamp.Material = Enum.Material.Neon
 		island.lampLight.Brightness = 2.4
 		island.restorePrompt.Enabled = false
+		if island.scaffold then
+			island.scaffold.Parent = nil
+		end
 	else
 		island.lamp.Color = Color3.fromRGB(120, 120, 116)
+		if island.scaffold then
+			island.scaffold.Parent = if stage < 2 then island.model else nil
+		end
 		island.lamp.Material = Enum.Material.SmoothPlastic
 		island.lampLight.Brightness = if stage >= 1 then 0.35 else 0
 		island.restorePrompt.Enabled = true

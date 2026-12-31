@@ -18,8 +18,16 @@ local WHITE = Color3.fromRGB(246, 243, 234)
 local TEAL = Color3.fromRGB(38, 122, 120)
 local ROOF = Color3.fromRGB(190, 96, 70)
 local LAMP = Color3.fromRGB(255, 196, 92)
-local LEAF = Color3.fromRGB(62, 133, 74)
-local LEAF_LIGHT = Color3.fromRGB(96, 168, 92)
+local LEAF = Color3.fromRGB(52, 124, 68)
+local LEAF_LIGHT = Color3.fromRGB(104, 178, 96)
+local CORAL = Color3.fromRGB(232, 122, 90)
+local FLOWER_COLORS = {
+	Color3.fromRGB(244, 164, 196),
+	Color3.fromRGB(255, 214, 120),
+	Color3.fromRGB(246, 243, 234),
+	Color3.fromRGB(232, 122, 90),
+}
+local PATH_STONE = Color3.fromRGB(214, 204, 182)
 
 local function part(parent, name, size, cframe, color, material, shape)
 	local p = Instance.new("Part")
@@ -133,6 +141,63 @@ local DISCOVERIES = {
 	{ Vector3.new(-8, 0, -64), "northLookout" },
 }
 
+-- Deterministic decoration: flowers, grass tufts, shore rocks, foam.
+-- Golden-angle scatter keeps it organic without random seeds, and the
+-- exclusion keeps spawn, dock path and build centre readable.
+local function decorate(model, at, seed)
+	for i = 1, 70 do
+		local angle = (i + seed) * 2.39996
+		local radius = 14 + ((i + seed) * 11) % 50
+		local pos = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+		if math.abs(pos.X) > 7 or pos.Z < 16 or pos.Z > 50 then
+			if i % 3 == 0 then
+				local flower = part(model, "Flower", Vector3.new(0.7, 0.7, 0.7),
+					CFrame.new(at(pos + Vector3.new(0, 0.55, 0))),
+					FLOWER_COLORS[(i % #FLOWER_COLORS) + 1], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+				flower.CanCollide = false
+				local stem = part(model, "Stem", Vector3.new(0.16, 0.7, 0.16),
+					CFrame.new(at(pos + Vector3.new(0, 0.3, 0))), LEAF, Enum.Material.Grass)
+				stem.CanCollide = false
+			else
+				local tuft = part(model, "GrassTuft", Vector3.new(1.5, 1.1, 1.5),
+					CFrame.new(at(pos + Vector3.new(0, 0.45, 0))),
+					if i % 2 == 0 then LEAF_LIGHT else GRASS_DARK, Enum.Material.Grass, Enum.PartType.Ball)
+				tuft.CanCollide = false
+			end
+		end
+	end
+	for i = 1, 14 do
+		local angle = i * (math.pi * 2 / 14) + seed
+		local pos = Vector3.new(math.cos(angle) * 74, 0, math.sin(angle) * 74)
+		local rock = part(model, "ShoreRock", Vector3.new(3.4, 2.2, 3),
+			CFrame.new(at(pos + Vector3.new(0, -0.4, 0))) * CFrame.Angles(0, angle, 0),
+			STONE_DARK, Enum.Material.Rock, Enum.PartType.Ball)
+		rock.CanCollide = false
+	end
+end
+
+local function pathStones(model, at, fromPos, toPos, count)
+	for i = 0, count do
+		local t = i / count
+		local pos = fromPos:Lerp(toPos, t)
+		local offset = Vector3.new(math.sin(i * 1.7) * 1.1, 0, 0)
+		local stone = disc(model, "PathStone", 2.1, 0.35, at(pos + offset + Vector3.new(0, 0.18, 0)), PATH_STONE, Enum.Material.Slate)
+		stone.CanCollide = false
+	end
+end
+
+local function lanternPost(model, at, pos)
+	part(model, "LanternPost", Vector3.new(0.45, 4.6, 0.45), CFrame.new(at(pos + Vector3.new(0, 2.3, 0))), WOOD_DARK, Enum.Material.Wood)
+	local lamp = part(model, "PathLamp", Vector3.new(1.1, 1.3, 1.1), CFrame.new(at(pos + Vector3.new(0, 5, 0))), LAMP, Enum.Material.Glass)
+	lamp.CanCollide = false
+	local light = Instance.new("PointLight")
+	light.Color = LAMP
+	light.Brightness = 0.7
+	light.Range = 16
+	light.Parent = lamp
+	part(model, "LanternCap", Vector3.new(1.5, 0.3, 1.5), CFrame.new(at(pos + Vector3.new(0, 5.85, 0))), TEAL, Enum.Material.Metal)
+end
+
 function WorldService.buildOcean(parent)
 	if parent:FindFirstChild("Ocean") then
 		return
@@ -170,7 +235,16 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	-- Terrain
 	disc(model, "Sand", 78, 5, at(Vector3.new(0, -2.8, 0)), SAND, Enum.Material.Sand)
 	disc(model, "Grass", 66, 5, at(Vector3.new(0, -2.3, 0)), GRASS, Enum.Material.Grass)
+	disc(model, "FoamRing", 82, 0.6, at(Vector3.new(0, -2.1, 0)), WHITE, Enum.Material.SmoothPlastic)
 	disc(model, "Meadow", 40, 1, at(Vector3.new(-8, -0.1, 6)), GRASS_DARK, Enum.Material.Grass)
+	disc(model, "MeadowLight", 26, 0.8, at(Vector3.new(24, -0.05, 18)), LEAF_LIGHT, Enum.Material.Grass)
+	pathStones(model, at, Vector3.new(0, 0, 34), Vector3.new(0, 0, -26), 11)
+	pathStones(model, at, Vector3.new(0, 0, 34), Vector3.new(0, 0, 52), 4)
+	pathStones(model, at, Vector3.new(0, 0, 30), Vector3.new(-16, 0, 26), 4)
+	lanternPost(model, at, Vector3.new(4.5, 0, 22))
+	lanternPost(model, at, Vector3.new(-4.5, 0, 2))
+	lanternPost(model, at, Vector3.new(4.5, 0, -18))
+	decorate(model, at, 3)
 	-- Lighthouse hill (top at y = 6) with steps up the south side.
 	disc(model, "Hill", 20, 6, at(Vector3.new(0, 3, -48)), GRASS_DARK, Enum.Material.Grass)
 	for i = 1, 5 do
@@ -343,7 +417,19 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	light.Range = 90
 	light.Parent = lamp
 	part(lighthouse, "Roof", Vector3.new(7, 3.4, 7), CFrame.new(basePos + Vector3.new(0, 35.6, 0)) * CFrame.Angles(0, math.rad(45), 0), ROOF)
+	for i = 1, 3 do
+		local window = part(lighthouse, "Window", Vector3.new(1.4, 2, 0.3),
+			CFrame.new(basePos + Vector3.new(0, 6 + i * 6, 4.6 - i * 0.35)), LAMP, Enum.Material.Glass)
+		window.CanCollide = false
+	end
+	for i = 1, 10 do
+		local angle = i * (math.pi * 2 / 10)
+		part(lighthouse, "Railing", Vector3.new(0.22, 1.6, 0.22),
+			CFrame.new(basePos + Vector3.new(math.cos(angle) * 4.8, 29.8, math.sin(angle) * 4.8)),
+			STONE_DARK, Enum.Material.Metal)
+	end
 	local door = part(lighthouse, "Door", Vector3.new(3, 5.4, 0.4), CFrame.new(basePos + Vector3.new(0, 2.7, 5.2)), WOOD_DARK, Enum.Material.Wood)
+	part(lighthouse, "DoorArch", Vector3.new(4.2, 0.7, 0.6), CFrame.new(basePos + Vector3.new(0, 5.7, 5.2)), CORAL, Enum.Material.SmoothPlastic)
 	island.lamp = lamp
 	island.lampLight = light
 	island.lighthousePosition = basePos
@@ -373,6 +459,14 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	local sail = part(boat, "Sail", Vector3.new(0.2, 6, 4.6), CFrame.new(at(Vector3.new(7, 4.6, 66))), WHITE)
 	sail.CanCollide = false
 	island.sail = sail
+	part(boat, "HullStripe", Vector3.new(4.8, 0.5, 9.2), CFrame.new(at(Vector3.new(7, 0.1, 64))), CORAL, Enum.Material.WoodPlanks)
+	local flag = part(boat, "Flag", Vector3.new(0.15, 1.1, 2), CFrame.new(at(Vector3.new(7, 8.8, 65))), CORAL)
+	flag.CanCollide = false
+	for i, x in { -3.4, 3.4 } do
+		part(dock, "FlagPost", Vector3.new(0.35, 6, 0.35), CFrame.new(at(Vector3.new(x, 3.6, 53))), WOOD_DARK, Enum.Material.Wood)
+		local banner = part(dock, "Banner", Vector3.new(0.15, 1.4, 2.4), CFrame.new(at(Vector3.new(x, 6, 54.4))), if i == 1 then TEAL else CORAL)
+		banner.CanCollide = false
+	end
 	local dockPost = part(dock, "DockPost", Vector3.new(0.7, 4.6, 0.7), CFrame.new(at(Vector3.new(-3, 2.4, 54))), WOOD_DARK, Enum.Material.Wood)
 	local dockPrompt = prompt(dockPost, "Sail", "Visit other wayfarers", 0.3)
 	dockPrompt.Triggered:Connect(function(player)
@@ -385,6 +479,8 @@ function WorldService.buildIsland(parent, owner, origin, callbacks)
 	for _, entry in DISCOVERIES do
 		local pos, discoveryId = entry[1], entry[2]
 		local stone = part(model, "DiscoveryStone", Vector3.new(2, 3.4, 1), CFrame.new(at(pos + Vector3.new(0, 1.7, 0))), STONE, Enum.Material.Slate)
+		local rune = part(model, "DiscoveryRune", Vector3.new(0.9, 0.9, 0.2), CFrame.new(at(pos + Vector3.new(0, 2.2, 0.6))), LAMP, Enum.Material.Neon, Enum.PartType.Ball)
+		rune.CanCollide = false
 		island.discoveryPositions[discoveryId] = at(pos)
 		local pr = prompt(stone, "Look closer", "Discovery", 0.3)
 		pr.Triggered:Connect(function(player)
@@ -414,7 +510,13 @@ function WorldService.buildExpedition(parent, origin, callbacks)
 	end
 	disc(model, "Sand", 84, 5, at(Vector3.new(0, -2.8, 0)), SAND, Enum.Material.Sand)
 	disc(model, "Grass", 72, 5, at(Vector3.new(0, -2.3, 0)), Color3.fromRGB(74, 150, 88), Enum.Material.Grass)
+	disc(model, "FoamRing", 88, 0.6, at(Vector3.new(0, -2.1, 0)), WHITE, Enum.Material.SmoothPlastic)
 	disc(model, "CanopyHill", 30, 8, at(Vector3.new(-18, 2, -30)), GRASS_DARK, Enum.Material.Grass)
+	disc(model, "MossPatch", 24, 0.8, at(Vector3.new(26, -0.05, 16)), LEAF_LIGHT, Enum.Material.Grass)
+	pathStones(model, at, Vector3.new(0, 0, 58), Vector3.new(18, 0, -26), 12)
+	lanternPost(model, at, Vector3.new(5, 0, 40))
+	lanternPost(model, at, Vector3.new(12, 0, -8))
+	decorate(model, at, 17)
 	-- Ruins: doorway and broken columns
 	local ruins = Instance.new("Model")
 	ruins.Name = "Ruins"
@@ -423,6 +525,11 @@ function WorldService.buildExpedition(parent, origin, callbacks)
 		part(ruins, "DoorPost", Vector3.new(2, 10, 2), CFrame.new(at(Vector3.new(18, 0, -34) + offset)), STONE, Enum.Material.Slate)
 	end
 	part(ruins, "Lintel", Vector3.new(12, 2, 2.4), CFrame.new(at(Vector3.new(18, 10.6, -34))), STONE_DARK, Enum.Material.Slate)
+	for i = 1, 6 do
+		local vine = part(ruins, "Vine", Vector3.new(1.6, 2.4, 1.6),
+			CFrame.new(at(Vector3.new(12 + i * 2, 9.4 - (i % 3), -33))), LEAF, Enum.Material.Grass, Enum.PartType.Ball)
+		vine.CanCollide = false
+	end
 	for i, offset in { Vector3.new(-14, 0, -18), Vector3.new(34, 0, -14), Vector3.new(6, 0, -52), Vector3.new(-38, 0, 6) } do
 		local height = 4 + i * 1.6
 		part(ruins, "Column", Vector3.new(height, 2.2, 2.2), CFrame.new(at(offset + Vector3.new(0, height / 2, 0))) * CFrame.Angles(0, 0, math.rad(90)), STONE, Enum.Material.Slate, Enum.PartType.Cylinder)

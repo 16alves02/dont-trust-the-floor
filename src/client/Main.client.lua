@@ -20,7 +20,8 @@ local PAPER = Color3.fromRGB(246, 240, 222)
 local TEAL = Color3.fromRGB(38, 122, 120)
 local TEAL_DARK = Color3.fromRGB(27, 90, 90)
 local SAND = Color3.fromRGB(232, 216, 168)
-local CORAL = Color3.fromRGB(190, 96, 70)
+local CORAL = Color3.fromRGB(232, 122, 90)
+local GOLD = Color3.fromRGB(255, 196, 92)
 
 local state = nil
 local currentPanel = nil
@@ -110,7 +111,14 @@ local function panel(name, title)
 	stroke.Color = TEAL_DARK
 	stroke.Thickness = 2
 	stroke.Parent = frame
-	label(frame, title, UDim2.new(1, -60, 0, 44), UDim2.new(0, 16, 0, 4), 20, INK)
+	local stripe = Instance.new("Frame")
+	stripe.Size = UDim2.new(1, 0, 0, 6)
+	stripe.BackgroundColor3 = TEAL
+	stripe.BorderSizePixel = 0
+	stripe.Parent = frame
+	corner(stripe, 3)
+	local titleLabel = label(frame, title, UDim2.new(1, -60, 0, 44), UDim2.new(0, 16, 0, 8), 20, INK)
+	titleLabel.Font = Enum.Font.GothamBold
 	local close = button(frame, "X", UDim2.new(0, 40, 0, 40), UDim2.new(1, -48, 0, 6), CORAL)
 	close.MouseButton1Click:Connect(function()
 		frame.Visible = false
@@ -150,7 +158,14 @@ objectiveBar.BackgroundTransparency = 0.15
 objectiveBar.Parent = gui
 scalable(objectiveBar)
 corner(objectiveBar, 12)
-local objectiveLabel = label(objectiveBar, "Objective", UDim2.new(1, -24, 1, 0), UDim2.new(0, 12, 0, 0), 15, PAPER)
+local accent = Instance.new("Frame")
+accent.Size = UDim2.new(0, 6, 1, 0)
+accent.BackgroundColor3 = GOLD
+accent.BorderSizePixel = 0
+accent.Parent = objectiveBar
+corner(accent, 3)
+local objectiveLabel = label(objectiveBar, "Objective", UDim2.new(1, -36, 1, 0), UDim2.new(0, 20, 0, 0), 15, PAPER)
+objectiveLabel.Font = Enum.Font.GothamMedium
 
 local resourceBar = Instance.new("Frame")
 resourceBar.Size = UDim2.new(0.92, 0, 0, 38)
@@ -208,6 +223,11 @@ menuLayout.Parent = menu
 local function menuButton(text, target)
 	local b = button(menu, text, UDim2.new(0, 72, 0, 64), UDim2.new(), TEAL)
 	b.TextSize = 14
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = PAPER
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.35
+	stroke.Parent = b
 	b.MouseButton1Click:Connect(function()
 		togglePanel(target)
 	end)

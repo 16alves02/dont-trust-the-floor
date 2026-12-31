@@ -7,7 +7,9 @@
 --    the newer session released its lock;
 --  * corrupt or future-version records are never overwritten on load;
 --    the player plays on a temporary profile instead;
---  * saves write a snapshot, not the live profile table.
+--  * saves write a snapshot, not the live profile table;
+--  * every save keeps the previous profile as an in-record backup, and a
+--    corrupt primary falls back to that backup instead of losing the island.
 
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -15,7 +17,7 @@ local HttpService = game:GetService("HttpService")
 local DataService = {}
 DataService.__index = DataService
 
-local SUPPORTED_VERSION = 2
+local SUPPORTED_VERSION = 3
 
 function DataService.new(storeName, staleSeconds, sanitize, defaultProfile)
 	local self = setmetatable({}, DataService)
@@ -53,6 +55,21 @@ function DataService:load(player)
 			self.store:UpdateAsync(key, function(stored)
 				local now = os.time()
 				if stored ~= nil and (type(stored) ~= "table" or type(stored.profile) ~= "table") then
+					local lockHeld = type(stored) == "table" and type(stored.lock) == "table"
+						and type(stored.lock.at) == "number" and now - stored.lock.at < self.staleSeconds
+					if not lockHeld and type(stored) == "table" and type(stored.backup) == "table"
+						and not (type(stored.backup.version) == "number" and stored.backup.version > SUPPORTED_VERSION) then
+						-- Primary is corrupt but the last good backup is intact:
+						-- recover from it under a fresh lock, keep it as backup.
+						capturedProfile = self.sanitize(stored.backup)
+						outcome = "loaded_from_backup"
+						return {
+							profile = deepCopy(capturedProfile),
+							backup = deepCopy(stored.backup),
+							lock = { id = token, at = now },
+							savedAt = now,
+						}
+					end
 					outcome = "corrupt_record"
 					return nil -- preserve the original for recovery
 				end
@@ -73,13 +90,18 @@ function DataService:load(player)
 				outcome = "loaded"
 				return {
 					profile = deepCopy(capturedProfile),
+					backup = if type(stored) == "table" and type(stored.backup) == "table"
+						then deepCopy(stored.backup) else nil,
 					lock = { id = token, at = now },
 					savedAt = now,
 				}
 			end)
 		end)
-		if ok and outcome == "loaded" and capturedProfile then
-			return { profile = capturedProfile, canSave = true, reason = "loaded", lockToken = token }
+		if ok and (outcome == "loaded" or outcome == "loaded_from_backup") and capturedProfile then
+			if outcome == "loaded_from_backup" then
+				warn("[WAYFARER] Recovered profile from backup for", player.Name)
+			end
+			return { profile = capturedProfile, canSave = true, reason = outcome, lockToken = token }
 		end
 		if ok and outcome ~= nil then
 			warn("[WAYFARER] Profile not writable for", player.Name, outcome)
@@ -115,6 +137,8 @@ function DataService:save(player, session, releaseLock)
 				outcome = "saved"
 				return {
 					profile = snapshot,
+					backup = if type(stored.profile) == "table" then stored.profile else stored.backup,
+					backupSavedAt = stored.savedAt,
 					lock = if releaseLock then nil else { id = session.lockToken, at = now },
 					savedAt = now,
 				}

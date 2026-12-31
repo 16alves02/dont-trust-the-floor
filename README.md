@@ -96,7 +96,7 @@ and open `wayfarer.rbxlx` in Studio.
 lune run tests/run_tests.lua
 ```
 
-107 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md](docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md).
+215 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md](docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md).
 
 ## Security model
 
@@ -108,4 +108,4 @@ Earlier prototype branches are preserved untouched for reference. Current develo
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Next after Studio playtesting: first expedition island, journal, audio and art pass, then a closed alpha. Publishing, store page and any monetisation require explicit approval and are not part of the MVP.
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/IMPROVEMENTS-25.md](docs/IMPROVEMENTS-25.md) for the 31 Dec 2026 improvement round. Next after Studio playtesting: first expedition island, journal, audio and art pass, then a closed alpha. Publishing, store page and any monetisation require explicit approval and are not part of the MVP.

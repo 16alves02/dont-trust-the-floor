@@ -15,7 +15,7 @@ export type StructureDef = {
 local Config = {}
 
 Config.GameName = "WAYFARER."
-Config.ProfileVersion = 2
+Config.ProfileVersion = 3
 Config.DataStoreName = "WayfarerProfiles_v1"
 
 Config.IslandSpacing = 500
@@ -30,6 +30,16 @@ Config.NodeRespawnSeconds = 40
 Config.RemoteCooldownSeconds = 0.25
 Config.SessionLockStaleSeconds = 240
 Config.AutosaveSeconds = 90
+-- Improvement round (2026-12-31): batch crafting, build undo, movement
+-- sanity, token-bucket rate limits and island signs.
+Config.CraftBatchMax = 10
+Config.UndoWindowSeconds = 30
+Config.SignMaxLength = 48
+Config.MaxBlocked = 50
+Config.MovementMaxSpeed = 55 -- studs/s; walk speed is 16, slack covers lag
+Config.MovementSlack = 45
+Config.RateBucketCapacity = 6
+Config.RateRefillPerSecond = 2.5
 
 Config.Items = {
 	driftwood = { name = "Driftwood", description = "Salt-worn wood washed up on the shore.", maxStack = 999 },
@@ -176,6 +186,19 @@ Config.Expedition = {
 	name = "Verdant Reach",
 	unlockStage = 1,
 	origin = { x = 0, y = 0, z = -900 },
+}
+
+-- Gentle daily goals: deterministic per date, small earnable rewards,
+-- no streaks and no penalty for skipping. See Systems.dailyGoals.
+Config.DailyGoalPool = {
+	{ id = "gather12", title = "Gather 12 resources", kind = "gathered", target = 12, reward = { fiber = 3 } },
+	{ id = "craft4", title = "Craft 4 items", kind = "crafted", target = 4, reward = { plank = 2 } },
+	{ id = "build2", title = "Build 2 structures", kind = "built", target = 2, reward = { stone = 4 } },
+	{ id = "fish2", title = "Catch 2 fish at the dock", kind = "fishCaught", target = 2, reward = { shell = 2 } },
+	{ id = "sail1", title = "Sail somewhere once", kind = "visitsMade", target = 1, reward = { driftwood = 4 } },
+	{ id = "gather25", title = "Gather 25 resources", kind = "gathered", target = 25, reward = { rope = 1 } },
+	{ id = "craft8", title = "Craft 8 items", kind = "crafted", target = 8, reward = { brick = 2 } },
+	{ id = "wave2", title = "Wave to another wayfarer twice", kind = "wavesSent", target = 2, reward = { herb = 2 } },
 }
 
 return Config

@@ -10,6 +10,7 @@ local Logic = require("../src/shared/Logic")
 local Profile = require("../src/shared/Profile")
 local Catalog = require("../src/shared/Catalog")
 local Commerce = require("../src/shared/Commerce")
+local Systems = require("../src/shared/Systems")
 
 local passed = 0
 local failed = 0
@@ -143,7 +144,7 @@ eq("valid placement preserved", hostile.placements[1].id, "ok-1")
 check("guest help honoured when boolean true", hostile.allowHelp)
 eq("stats clamped", hostile.stats.gathered, 0)
 eq("stats floored", hostile.stats.crafted, 12)
-eq("profile version normalised", hostile.version, 2)
+eq("profile version normalised", hostile.version, 3)
 
 local legacy = sanitize({ inventory = { plank = 3 }, lighthouseStage = 1 })
 eq("legacy profile migrates inventory", legacy.inventory.plank, 3)
@@ -166,7 +167,7 @@ local v2 = sanitize({
 	equippedCosmetic = "driftwoodSail",
 	processedReceipts = { "r1", "r1", "", 42 },
 })
-eq("v1 profile migrates to v2", v2.version, 2)
+eq("v1 profile migrates to v3", v2.version, 3)
 check("valid discovery kept", v2.discoveries.quietCove == true)
 check("unknown discovery dropped", v2.discoveries.fakePlace == nil)
 check("non-boolean discovery dropped", v2.discoveries.oldStones == nil)
@@ -233,6 +234,151 @@ eq("receipt cap drops oldest", capped.processedReceipts[1], "receipt-51")
 local offGrid = sanitize({ placements = { { id = "a", structureId = "fence", x = 5.3, z = -7.1, rotation = 0 } } })
 eq("loaded placement snapped x", offGrid.placements[1].x, 4)
 eq("loaded placement snapped z", offGrid.placements[1].z, -8)
+
+-- Improvement round (2026-12-31): Systems + profile v3 ----------------------
+-- Validation helpers
+check("validId accepts normal id", Systems.validId("plank"))
+check("validId rejects empty", not Systems.validId(""))
+check("validId rejects overlong", not Systems.validId(string.rep("x", 65)))
+check("validId rejects number", not Systems.validId(42))
+check("validInt in range", Systems.validInt(5, 1, 10))
+check("validInt rejects fraction", not Systems.validInt(5.5, 1, 10))
+check("validInt rejects NaN", not Systems.validInt(0 / 0, 1, 10))
+
+-- Token bucket: burst allowed, sustained spam capped, refill works
+local bucket = Systems.newBucket(6, 0)
+local burst = 0
+for _ = 1, 10 do
+	if Systems.takeToken(bucket, 0, 6, 2.5) then burst += 1 end
+end
+eq("bucket allows burst of capacity", burst, 6)
+check("bucket refills over time", Systems.takeToken(bucket, 1, 6, 2.5))
+check("bucket rejects backwards clock abuse", not Systems.takeToken(Systems.newBucket(0, 0), 0, 0, 2.5))
+
+-- Settings sanitising
+local cleanSettings = Systems.sanitizeSettings({ textScale = 50, highContrast = "yes", captions = false })
+eq("textScale snaps to max step", cleanSettings.textScale, 1.3)
+eq("highContrast only true boolean", cleanSettings.highContrast, false)
+eq("captions can be off", cleanSettings.captions, false)
+eq("settings default captions on", Systems.sanitizeSettings(nil).captions, true)
+eq("nextTextScale cycles", Systems.nextTextScale(1.3), 0.9)
+eq("nextTextScale steps up", Systems.nextTextScale(1), 1.15)
+
+-- Compass
+eq("bearing north", Systems.bearingDeg(0, 0, 0, -10), 0)
+eq("bearing east", Systems.bearingDeg(0, 0, 10, 0), 90)
+eq("bearing south", Systems.bearingDeg(0, 0, 0, 10), 180)
+eq("cardinal NE", Systems.cardinal(45), "NE")
+eq("cardinal wraps", Systems.cardinal(359), "N")
+local _, aheadWords = Systems.relativeDirection(0, 10)
+eq("relative ahead", aheadWords, "ahead")
+local _, rightWords = Systems.relativeDirection(0, 90)
+eq("relative right", rightWords, "to your right")
+local _, behindWords = Systems.relativeDirection(0, 180)
+eq("relative behind", behindWords, "behind you")
+check("distance text metres", string.find(Systems.distanceText(100), "m") ~= nil)
+eq("distance text invalid", Systems.distanceText(-1), "")
+
+-- Tutorial hints follow progress and dismissal
+eq("tutorial starts at gather", Systems.tutorialHint({ gathered = 0, crafted = 0, built = 0 }, 0, false).id, "gather")
+eq("tutorial moves to craft", Systems.tutorialHint({ gathered = 9, crafted = 0, built = 0 }, 0, false).id, "craft")
+eq("tutorial moves to restore", Systems.tutorialHint({ gathered = 9, crafted = 2, built = 0 }, 0, false).id, "restore")
+eq("tutorial ends after sailing", Systems.tutorialHint({ gathered = 9, crafted = 2, built = 1, visitsMade = 1 }, 1, false), nil)
+eq("tutorial dismissed hides", Systems.tutorialHint({ gathered = 0 }, 0, true), nil)
+
+-- Daily goals: deterministic, distinct, sane pool
+local goalsA = Systems.dailyGoals("2026-12-31", Config.DailyGoalPool, 3)
+local goalsB = Systems.dailyGoals("2026-12-31", Config.DailyGoalPool, 3)
+eq("daily goals count", #goalsA, 3)
+eq("daily goals deterministic", goalsA[1].id, goalsB[1].id)
+check("daily goals distinct", goalsA[1].id ~= goalsA[2].id and goalsA[2].id ~= goalsA[3].id)
+local goalsNextDay = Systems.dailyGoals("2027-01-01", Config.DailyGoalPool, 3)
+check("daily goals rotate by date", goalsA[1].id ~= goalsNextDay[1].id or goalsA[2].id ~= goalsNextDay[2].id)
+for _, goal in Config.DailyGoalPool do
+	check("daily goal " .. goal.id .. " target positive", goal.target > 0)
+	for itemId in goal.reward do
+		check("daily goal " .. goal.id .. " reward exists", Config.Items[itemId] ~= nil)
+	end
+end
+eq("daily progress from baseline", Systems.dailyProgress(15, 10), 5)
+eq("daily progress never negative", Systems.dailyProgress(5, 10), 0)
+
+-- Crafting helpers
+local missing = Systems.missingMaterials({ driftwood = 1 }, { driftwood = 2, fiber = 2 }, Config.ItemOrder)
+eq("missing count", #missing, 2)
+eq("missing short amount", missing[1].short, 1)
+eq("maxCraftable by materials", Systems.maxCraftable({ driftwood = 9 }, { driftwood = 2 }, "plank", 1, 999, 10), 4)
+eq("maxCraftable by batch cap", Systems.maxCraftable({ driftwood = 99 }, { driftwood = 2 }, "plank", 1, 999, 10), 10)
+eq("maxCraftable by bag room", Systems.maxCraftable({ driftwood = 99, plank = 998 }, { driftwood = 2 }, "plank", 1, 999, 10), 1)
+
+-- Fishing pity + shell chance
+eq("fish pity guarantees catch", Systems.fishOutcome(0.99, 3), "fish")
+eq("fish normal catch", Systems.fishOutcome(0.1, 0), "fish")
+eq("fish shell chance", Systems.fishOutcome(0.68, 0), "shell")
+eq("fish miss", Systems.fishOutcome(0.9, 0), "miss")
+
+-- Building QoL + movement sanity
+eq("nextRotation wraps", Systems.nextRotation(270), 0)
+check("undo window open", Systems.undoWindowOpen(100, 120, 30))
+check("undo window closed", not Systems.undoWindowOpen(100, 131, 30))
+check("movement walk plausible", Systems.movementPlausible(32, 2, 55, 45))
+check("movement teleport implausible", not Systems.movementPlausible(500, 2, 55, 45))
+check("movement no evidence passes", Systems.movementPlausible(500, 0, 55, 45))
+
+-- Sign cleanup
+eq("sign trims and collapses", Systems.sanitizeSign("  hello   island  "), "hello island")
+eq("sign strips controls", Systems.sanitizeSign("a\nb\tc"), "a b c")
+eq("sign caps length", #Systems.sanitizeSign(string.rep("x", 100), 48), 48)
+eq("sign rejects non-string", Systems.sanitizeSign(42), "")
+
+-- Stats text
+eq("completion percent", Systems.completionPercent(3, 6), 50)
+eq("completion empty total", Systems.completionPercent(0, 0), 100)
+eq("playtime hours", Systems.formatPlaytime(3900), "1h 05m")
+eq("playtime minutes", Systems.formatPlaytime(600), "10m")
+check("welcome back after days", Systems.welcomeBack(1000000, 1000000 + 3 * 86400) ~= nil)
+eq("no welcome back same day", Systems.welcomeBack(1000000, 1000000 + 3600), nil)
+
+-- State fingerprint diffing
+local fp1 = Systems.stateFingerprint({ a = 1, b = { c = "x" } })
+local fp2 = Systems.stateFingerprint({ b = { c = "x" }, a = 1 })
+eq("fingerprint order independent", fp1, fp2)
+check("fingerprint detects change", fp1 ~= Systems.stateFingerprint({ a = 2, b = { c = "x" } }))
+
+-- Friendly errors
+check("friendly error known code", Systems.friendlyError("overlap") ~= "Something went wrong. Try again.")
+eq("friendly error fallback", Systems.friendlyError("nope"), "Something went wrong. Try again.")
+
+-- Profile v3 sections survive hostile input
+local v3 = sanitize({
+	settings = { textScale = 99, highContrast = true, captions = "no" },
+	blockedUserIds = { ["123"] = true, ["abc"] = true, ["456"] = "yes" },
+	islandSign = string.rep("y", 80),
+	favoriteStructures = { fence = true, nope = true },
+	tutorialDismissed = true,
+	daily = { date = "2026-12-31", baseline = { gathered = 5 }, claimed = { gather12 = true } },
+	lastSeen = 1798761600,
+	stats = { fishCaught = 7, visitsMade = 2, wavesSent = 3, playtimeSeconds = 600 },
+})
+eq("v3 settings snapped", v3.settings.textScale, 1.3)
+eq("v3 high contrast kept", v3.settings.highContrast, true)
+eq("v3 captions non-boolean defaults on", v3.settings.captions, true)
+check("v3 blocked numeric id kept", v3.blockedUserIds["123"] == true)
+check("v3 blocked non-numeric dropped", v3.blockedUserIds["abc"] == nil)
+check("v3 blocked non-true dropped", v3.blockedUserIds["456"] == nil)
+eq("v3 sign capped", #v3.islandSign, 48)
+check("v3 favorite kept", v3.favoriteStructures.fence == true)
+check("v3 favorite unknown dropped", v3.favoriteStructures.nope == nil)
+eq("v3 tutorial dismissed kept", v3.tutorialDismissed, true)
+eq("v3 daily date kept", v3.daily.date, "2026-12-31")
+eq("v3 daily baseline kept", v3.daily.baseline.gathered, 5)
+check("v3 daily claimed kept", v3.daily.claimed.gather12 == true)
+eq("v3 fish stat kept", v3.stats.fishCaught, 7)
+eq("v3 playtime kept", v3.stats.playtimeSeconds, 600)
+local migrated = sanitize({ version = 2, inventory = { plank = 3 } })
+eq("v2 profile migrates to v3", migrated.version, 3)
+eq("v2 inventory preserved", migrated.inventory.plank, 3)
+eq("v2 gets default settings", migrated.settings.textScale, 1)
 
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then

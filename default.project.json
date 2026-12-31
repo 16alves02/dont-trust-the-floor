@@ -49,6 +49,33 @@
         },
         "EquipCosmetic": {
           "$className": "RemoteFunction"
+        },
+        "SetSettings": {
+          "$className": "RemoteFunction"
+        },
+        "DismissTutorial": {
+          "$className": "RemoteFunction"
+        },
+        "UndoBuild": {
+          "$className": "RemoteFunction"
+        },
+        "RotateStructure": {
+          "$className": "RemoteFunction"
+        },
+        "ToggleFavorite": {
+          "$className": "RemoteFunction"
+        },
+        "SetSign": {
+          "$className": "RemoteFunction"
+        },
+        "ToggleBlock": {
+          "$className": "RemoteFunction"
+        },
+        "Wave": {
+          "$className": "RemoteFunction"
+        },
+        "ClaimDaily": {
+          "$className": "RemoteFunction"
         }
       },
       "WayfarerShared": {

@@ -117,8 +117,8 @@ function Profile.sanitize(
 				table.insert(profile.placements, {
 					id = entry.id,
 					structureId = entry.structureId,
-					x = entry.x,
-					z = entry.z,
+					x = math.round(entry.x / 4) * 4,
+					z = math.round(entry.z / 4) * 4,
 					rotation = rotation,
 				})
 			end
@@ -148,12 +148,19 @@ function Profile.sanitize(
 		end
 		if type(raw.processedReceipts) == "table" then
 			local seen: { [string]: boolean } = {}
-			for _, id in raw.processedReceipts do
+			-- Keep the newest receipts when capping, never the oldest.
+			for index = #raw.processedReceipts, 1, -1 do
+				local id = raw.processedReceipts[index]
 				if type(id) == "string" and #id > 0 and #id <= 128 and not seen[id] and #profile.processedReceipts < 200 then
 					seen[id] = true
 					table.insert(profile.processedReceipts, id)
 				end
 			end
+			local chronological = {}
+			for index = #profile.processedReceipts, 1, -1 do
+				table.insert(chronological, profile.processedReceipts[index])
+			end
+			profile.processedReceipts = chronological
 		end
 	end
 

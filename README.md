@@ -96,7 +96,7 @@ and open `wayfarer.rbxlx` in Studio.
 lune run tests/run_tests.lua
 ```
 
-107 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md](docs/TESTING.md).
+107 checks cover inventory, crafting, placement validation (bounds, overlap, reserved areas, limits, forged values), profile sanitising/migration and duplicate-spend rejection. Every Luau file also passes a compile check and the Rojo project builds a place file. A GitHub Actions workflow running the same checks is prepared but not yet in the repository, because the GitHub App installation used for development does not have workflows permission. Studio-only behaviour has a manual checklist in [docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md](docs/TESTING.md, docs/AUDIT.md, docs/PRODUCT.md).
 
 ## Security model
 

@@ -217,6 +217,23 @@ for discoveryId, def in Config.Discoveries do
 	end
 end
 
+
+-- Audit regressions (2026-12-31)
+check("canAddAll fits", Logic.canAddAll({ plank = 1 }, { plank = 2 }, { plank = 10 }))
+check("canAddAll blocks overflow reward", not Logic.canAddAll({ plank = 9 }, { plank = 2 }, { plank = 10 }))
+check("capacity is bounded", Config.MaxPlayers == 8)
+local manyReceipts = {}
+for i = 1, 250 do
+	table.insert(manyReceipts, "receipt-" .. i)
+end
+local capped = sanitize({ processedReceipts = manyReceipts })
+eq("receipt cap keeps 200", #capped.processedReceipts, 200)
+eq("receipt cap keeps newest", capped.processedReceipts[200], "receipt-250")
+eq("receipt cap drops oldest", capped.processedReceipts[1], "receipt-51")
+local offGrid = sanitize({ placements = { { id = "a", structureId = "fence", x = 5.3, z = -7.1, rotation = 0 } } })
+eq("loaded placement snapped x", offGrid.placements[1].x, 4)
+eq("loaded placement snapped z", offGrid.placements[1].z, -8)
+
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then
 	error(failed .. " test(s) failed")

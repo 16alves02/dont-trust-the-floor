@@ -20,6 +20,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 
 local WorldService = require(script.Parent:WaitForChild("WorldService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local Analytics = require(script.Parent:WaitForChild("Analytics"))
 
 local Remotes = ReplicatedStorage:WaitForChild("WayfarerRemotes")
 local function remote(name)
@@ -64,16 +65,40 @@ local dataService = DataService.new(
 )
 
 -- sessions[player] = { profile, canSave, island, slot, currentOwnerId, lastAction = {} }
+local notify, pushState -- forward declarations
 local sessions = {}
+local pending = {} -- player -> true while loading (leaving-during-load guard)
 local usedSlots = {}
 
 local function allocateSlot()
-	local slot = 0
-	while usedSlots[slot] do
-		slot += 1
+	for slot = 0, Config.MaxPlayers - 1 do
+		if not usedSlots[slot] then
+			usedSlots[slot] = true
+			return slot
+		end
 	end
-	usedSlots[slot] = true
-	return slot
+	return nil -- server full: capacity is a hard design limit
+end
+
+-- Serialized save: autosave, leaving, shutdown and receipts never race.
+local function saveSession(player, session, releaseLock)
+	while session.saving do
+		task.wait(0.1)
+	end
+	session.saving = true
+	local ok, reason = dataService:save(player, session, releaseLock)
+	session.saving = false
+	if not ok then
+		Analytics.saveFailed(player)
+		if reason == "lock_lost" and session.canSave then
+			session.canSave = false
+			if sessions[player] == session then
+				notify(player, "Your saved island was opened in another session. Progress here will not be kept.")
+				pushState(player)
+			end
+		end
+	end
+	return ok, reason
 end
 
 local function characterRoot(player)
@@ -141,7 +166,7 @@ local function stateFor(player)
 	}
 end
 
-local function pushState(player)
+pushState = function(player)
 	local state = stateFor(player)
 	if state then
 		remote("StateUpdated"):FireClient(player, state)
@@ -154,7 +179,7 @@ local function pushAllStates()
 	end
 end
 
-local function notify(player, message)
+notify = function(player, message)
 	remote("Notify"):FireClient(player, message)
 end
 
@@ -194,7 +219,9 @@ local function onGather(player, island, node)
 		return
 	end
 	if not canInteractWithIsland(player, island) then
-		notify(player, "This island's owner has not enabled guest help.")
+		notify(player, if island.isExpedition
+			then "Restore the lighthouse base first. Then the Reach route opens."
+			else "This island's owner has not enabled guest help.")
 		return
 	end
 	if distanceTo(player, node.position) > Config.GatherDistance then
@@ -248,6 +275,7 @@ local function tryRestore(actor, island)
 	ownerSession.profile.lighthouseStage = stage + 1
 	actorSession.profile.stats.restored += 1
 	WorldService.applyLighthouseStage(island, ownerSession.profile.lighthouseStage)
+	Analytics.lighthouseStage(actor, ownerSession.profile.lighthouseStage)
 	if ownerSession.profile.lighthouseStage >= #Config.LighthouseStages then
 		notify(island.owner, "The lighthouse shines again. The way is open.")
 		if actor ~= island.owner then
@@ -274,8 +302,10 @@ local function onRestore(player, island)
 	end
 end
 
-local function onDock(player, _island)
-	remote("OpenVisits"):FireClient(player)
+local function onDock(player, island)
+	if sessions[player] and island.dockPosition and distanceTo(player, island.dockPosition) <= 24 then
+		remote("OpenVisits"):FireClient(player)
+	end
 end
 
 local function onDiscover(player, island, discoveryId)
@@ -287,11 +317,28 @@ local function onDiscover(player, island, discoveryId)
 	if not def then
 		return
 	end
+	local stonePosition = island.discoveryPositions and island.discoveryPositions[discoveryId]
+	if not stonePosition or distanceTo(player, stonePosition) > 20 then
+		return
+	end
+	if island.isExpedition then
+		if session.profile.lighthouseStage < Config.Expedition.unlockStage then
+			return
+		end
+	elseif island.owner ~= player then
+		notify(player, "Discoveries on another wayfarer's island are theirs to find.")
+		return
+	end
 	if session.profile.discoveries[discoveryId] then
 		notify(player, def.title .. " — " .. def.text)
 		return
 	end
+	if not Logic.canAddAll(session.profile.inventory, def.reward, maxStacks) then
+		notify(player, "Your bag is too full for what you found here. Make room and look again.")
+		return
+	end
 	session.profile.discoveries[discoveryId] = true
+	Analytics.discovery(player)
 	for itemId, amount in def.reward do
 		Logic.add(session.profile.inventory, itemId, amount, Config.Items[itemId].maxStack)
 	end
@@ -303,7 +350,8 @@ local expeditionIsland = nil
 local function onExpeditionReturn(player)
 	local session = sessions[player]
 	local root = characterRoot(player)
-	if session and root then
+	if session and root and expeditionIsland and expeditionIsland.dockPosition
+		and distanceTo(player, expeditionIsland.dockPosition) <= 24 then
 		root.CFrame = session.island.dockCFrame
 		session.currentOwnerId = player.UserId
 	end
@@ -312,6 +360,10 @@ end
 -- Remote handlers ------------------------------------------------------------
 
 remote("RequestState").OnServerInvoke = function(player)
+	local session = sessions[player]
+	if session and rateLimited(session, "requestState") then
+		return nil
+	end
 	return stateFor(player)
 end
 
@@ -320,7 +372,7 @@ remote("Craft").OnServerInvoke = function(player, recipeId)
 	if not session or rateLimited(session, "craft") then
 		return { ok = false, code = "rate_limited" }
 	end
-	if type(recipeId) ~= "string" then
+	if type(recipeId) ~= "string" or #recipeId > 64 then
 		return { ok = false, code = "invalid_recipe" }
 	end
 	local recipe = Config.Recipes[recipeId]
@@ -512,7 +564,7 @@ remote("ClaimMission").OnServerInvoke = function(player, missionId)
 	if not session or rateLimited(session, "mission") then
 		return { ok = false, code = "rate_limited" }
 	end
-	if type(missionId) ~= "string" or not Config.Missions[missionId] then
+	if type(missionId) ~= "string" or #missionId > 64 or not Config.Missions[missionId] then
 		return { ok = false, code = "unknown_mission" }
 	end
 	if session.profile.claimedMissions[missionId] then
@@ -522,7 +574,11 @@ remote("ClaimMission").OnServerInvoke = function(player, missionId)
 	if missionProgress(session, mission) < mission.target then
 		return { ok = false, code = "incomplete", message = "Mission not complete yet: " .. mission.title }
 	end
+	if not Logic.canAddAll(session.profile.inventory, mission.reward, maxStacks) then
+		return { ok = false, code = "bag_full", message = "Make room in your bag, then claim: " .. mission.title }
+	end
 	session.profile.claimedMissions[missionId] = true
+	Analytics.missionClaim(player)
 	for itemId, amount in mission.reward do
 		Logic.add(session.profile.inventory, itemId, amount, Config.Items[itemId].maxStack)
 	end
@@ -540,16 +596,18 @@ remote("EquipCosmetic").OnServerInvoke = function(player, cosmeticId)
 	end
 	if cosmeticId == nil then
 		session.profile.equippedCosmetic = nil
+		WorldService.applyCosmetic(session.island, nil)
 		pushState(player)
 		return { ok = true, code = "ok" }
 	end
-	if type(cosmeticId) ~= "string" or not Catalog.Cosmetics[cosmeticId] then
+	if type(cosmeticId) ~= "string" or #cosmeticId > 64 or not Catalog.Cosmetics[cosmeticId] then
 		return { ok = false, code = "unknown_cosmetic" }
 	end
 	if not session.profile.ownedCosmetics[cosmeticId] then
 		return { ok = false, code = "not_owned", message = "You do not own that yet." }
 	end
 	session.profile.equippedCosmetic = cosmeticId
+	WorldService.applyCosmetic(session.island, cosmeticId)
 	pushState(player)
 	return { ok = true, code = "ok", message = "Equipped " .. Catalog.Cosmetics[cosmeticId].name .. "." }
 end
@@ -576,8 +634,22 @@ MarketplaceService.ProcessReceipt = function(receiptInfo)
 	if decision.action ~= "grant" then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	if not session.canSave then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local ownedBefore = session.profile.ownedCosmetics[decision.cosmeticId] == true
 	Commerce.applyGrant(session.profile, receiptInfo, decision.cosmeticId)
-	if session.canSave and not dataService:save(player, session, false) then
+	if not saveSession(player, session, false) then
+		-- Roll back so a Roblox retry re-decides instead of seeing a
+		-- processed receipt that was never persisted.
+		if not ownedBefore then
+			session.profile.ownedCosmetics[decision.cosmeticId] = nil
+		end
+		for index = #session.profile.processedReceipts, 1, -1 do
+			if session.profile.processedReceipts[index] == receiptInfo.PurchaseId then
+				table.remove(session.profile.processedReceipts, index)
+			end
+		end
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	pushState(player)
@@ -601,38 +673,83 @@ expeditionIsland = WorldService.buildExpedition(
 )
 
 local function onPlayerAdded(player)
+	if pending[player] or sessions[player] then
+		return
+	end
+	pending[player] = true
 	local loaded = dataService:load(player)
+	pending[player] = nil
+	if not player:IsDescendantOf(Players) then
+		-- Left during load: release the lock, build nothing, leak nothing.
+		if loaded.canSave then
+			dataService:save(player, { profile = loaded.profile, canSave = true, lockToken = loaded.lockToken }, true)
+		end
+		return
+	end
 	local slot = allocateSlot()
+	if slot == nil then
+		if loaded.canSave then
+			dataService:save(player, { profile = loaded.profile, canSave = true, lockToken = loaded.lockToken }, true)
+		end
+		player:Kick("This archipelago is full (" .. Config.MaxPlayers .. " wayfarers). Try another server.")
+		return
+	end
+	-- Loaded placements must pass the same rules as new construction.
+	local accepted = {}
+	for _, placement in loaded.profile.placements do
+		local check = Logic.checkPlacement(
+			Config.Structures, accepted, placement.structureId,
+			placement.x, placement.z, placement.rotation,
+			Config.BuildBounds, Config.GridSize, Config.MaxPlacements
+		)
+		if check.ok then
+			table.insert(accepted, placement)
+		else
+			warn("[WAYFARER] Dropped invalid loaded placement", placement.id, check.code)
+		end
+	end
+	loaded.profile.placements = accepted
+
 	local origin = Vector3.new(slot * Config.IslandSpacing, 0, 0)
 	local island = WorldService.buildIsland(islandsFolder, player, origin, callbacks)
 	local session = {
 		profile = loaded.profile,
 		canSave = loaded.canSave,
+		lockToken = loaded.lockToken,
 		island = island,
 		slot = slot,
 		currentOwnerId = player.UserId,
 		lastAction = {},
+		connections = {},
 	}
 	sessions[player] = session
 
 	WorldService.applyLighthouseStage(island, session.profile.lighthouseStage)
+	WorldService.applyCosmetic(island, session.profile.equippedCosmetic)
 	for _, placement in session.profile.placements do
 		WorldService.addPlacement(island, placement)
 	end
+	Analytics.sessionStart(player, session.canSave)
 
 	local function teleportHome()
-		local root = characterRoot(player)
-		if root then
-			root.CFrame = island.spawnCFrame
-			session.currentOwnerId = player.UserId
+		for _ = 1, 25 do
+			if sessions[player] ~= session then
+				return
+			end
+			local root = characterRoot(player)
+			if root then
+				root.CFrame = island.spawnCFrame
+				session.currentOwnerId = player.UserId
+				return
+			end
+			task.wait(0.2)
 		end
 	end
-	player.CharacterAdded:Connect(function()
-		task.wait(0.2)
-		teleportHome()
-	end)
+	table.insert(session.connections, player.CharacterAdded:Connect(function()
+		task.spawn(teleportHome)
+	end))
 	if player.Character then
-		teleportHome()
+		task.spawn(teleportHome)
 	end
 
 	if not session.canSave then
@@ -648,14 +765,28 @@ end
 local function onPlayerRemoving(player)
 	local session = sessions[player]
 	if not session then
-		return
+		return -- still loading; onPlayerAdded releases the lock itself
 	end
 	sessions[player] = nil
-	usedSlots[session.slot] = nil
-	dataService:save(player, session, true)
+	for _, connection in session.connections do
+		connection:Disconnect()
+	end
+	-- Send visitors home before the island disappears under them.
+	for other, otherSession in sessions do
+		if otherSession.currentOwnerId == player.UserId then
+			local root = characterRoot(other)
+			if root then
+				root.CFrame = otherSession.island.spawnCFrame
+			end
+			otherSession.currentOwnerId = other.UserId
+			notify(other, player.DisplayName .. " sailed away, so you returned home.")
+		end
+	end
 	if session.island.model then
 		session.island.model:Destroy()
 	end
+	usedSlots[session.slot] = nil -- freed only after the island is gone
+	saveSession(player, session, true)
 	pushAllStates()
 end
 
@@ -669,9 +800,15 @@ end
 task.spawn(function()
 	while true do
 		task.wait(Config.AutosaveSeconds)
+		local stagger = 0
 		for player, session in sessions do
+			stagger += 1
+			local delaySeconds = stagger * 2
 			task.spawn(function()
-				dataService:save(player, session, false)
+				task.wait(delaySeconds)
+				if sessions[player] == session then
+					saveSession(player, session, false)
+				end
 			end)
 		end
 	end
@@ -692,7 +829,16 @@ task.spawn(function()
 end)
 
 game:BindToClose(function()
+	local remaining = 0
 	for player, session in sessions do
-		dataService:save(player, session, true)
+		remaining += 1
+		task.spawn(function()
+			saveSession(player, session, true)
+			remaining -= 1
+		end)
+	end
+	local deadline = os.clock() + 25
+	while remaining > 0 and os.clock() < deadline do
+		task.wait(0.2)
 	end
 end)

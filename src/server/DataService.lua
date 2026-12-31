@@ -19,7 +19,15 @@ local SUPPORTED_VERSION = 2
 
 function DataService.new(storeName, staleSeconds, sanitize, defaultProfile)
 	local self = setmetatable({}, DataService)
-	self.store = DataStoreService:GetDataStore(storeName)
+	-- Unpublished Studio places cannot access DataStore; GetDataStore
+	-- throws there and must never kill the server script.
+	local ok, store = pcall(function()
+		return DataStoreService:GetDataStore(storeName)
+	end)
+	self.store = if ok then store else nil
+	if not ok then
+		warn("[WAYFARER] DataStore unavailable (unpublished place?):", tostring(store))
+	end
 	self.staleSeconds = staleSeconds
 	self.sanitize = sanitize
 	self.defaultProfile = defaultProfile
@@ -43,6 +51,9 @@ end
 
 -- Returns { profile, canSave, reason, lockToken }.
 function DataService:load(player)
+	if not self.store then
+		return { profile = self.defaultProfile(), canSave = false, reason = "datastore_unavailable", lockToken = nil }
+	end
 	local key = keyFor(player)
 	local token = HttpService:GenerateGUID(false)
 
@@ -97,7 +108,7 @@ end
 
 -- Returns saved (boolean), reason. Writes only under our exact lock.
 function DataService:save(player, session, releaseLock)
-	if not session.canSave or not session.lockToken then
+	if not self.store or not session.canSave or not session.lockToken then
 		return false, "read_only"
 	end
 	local key = keyFor(player)

@@ -1,0 +1,86 @@
+--!nonstrict
+-- Builds the placeable structures from plain Parts. No external assets.
+
+local StructureFactory = {}
+
+local WOOD = Color3.fromRGB(139, 94, 60)
+local WOOD_DARK = Color3.fromRGB(105, 70, 44)
+local STONE = Color3.fromRGB(150, 152, 148)
+local TEAL = Color3.fromRGB(38, 122, 120)
+local CREAM = Color3.fromRGB(244, 231, 199)
+local LAMP = Color3.fromRGB(255, 196, 92)
+
+local function part(parent, name, size, cframe, color, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local builders = {}
+
+function builders.workbench(model, base)
+	local top = part(model, "Top", Vector3.new(6, 0.6, 3.4), base * CFrame.new(0, 2.6, 0), WOOD, Enum.Material.WoodPlanks)
+	for _, offset in { Vector3.new(-2.6, 1.3, -1.3), Vector3.new(2.6, 1.3, -1.3), Vector3.new(-2.6, 1.3, 1.3), Vector3.new(2.6, 1.3, 1.3) } do
+		part(model, "Leg", Vector3.new(0.5, 2.6, 0.5), base * CFrame.new(offset), WOOD_DARK, Enum.Material.Wood)
+	end
+	part(model, "ToolBlock", Vector3.new(1.6, 0.8, 1), base * CFrame.new(-1.4, 3.3, 0), TEAL)
+	part(model, "PlankStack", Vector3.new(2.2, 0.5, 1.2), base * CFrame.new(1.5, 3.15, 0), CREAM, Enum.Material.WoodPlanks)
+	return top
+end
+
+function builders.chest(model, base)
+	local body = part(model, "Body", Vector3.new(4, 2.2, 2.6), base * CFrame.new(0, 1.1, 0), WOOD, Enum.Material.WoodPlanks)
+	part(model, "Lid", Vector3.new(4.3, 0.7, 2.9), base * CFrame.new(0, 2.55, 0), WOOD_DARK, Enum.Material.Wood)
+	part(model, "Latch", Vector3.new(0.7, 0.9, 0.2), base * CFrame.new(0, 2, 1.45), TEAL, Enum.Material.Metal)
+	return body
+end
+
+function builders.lanternPost(model, base)
+	local post = part(model, "Post", Vector3.new(0.5, 6.4, 0.5), base * CFrame.new(0, 3.2, 0), WOOD_DARK, Enum.Material.Wood)
+	part(model, "Arm", Vector3.new(1.8, 0.4, 0.4), base * CFrame.new(0.7, 6.2, 0), WOOD_DARK, Enum.Material.Wood)
+	local lamp = part(model, "Lamp", Vector3.new(1, 1.3, 1), base * CFrame.new(1.4, 5.3, 0), LAMP, Enum.Material.Neon)
+	lamp.CanCollide = false
+	local light = Instance.new("PointLight")
+	light.Color = LAMP
+	light.Brightness = 1.2
+	light.Range = 18
+	light.Parent = lamp
+	return post
+end
+
+function builders.pathStone(model, base)
+	local stone = part(model, "Stone", Vector3.new(3.6, 0.4, 3.6), base * CFrame.new(0, 0.2, 0), STONE, Enum.Material.Slate)
+	return stone
+end
+
+function builders.fence(model, base)
+	local rail = part(model, "Rail", Vector3.new(6, 0.4, 0.3), base * CFrame.new(0, 2.2, 0), WOOD, Enum.Material.WoodPlanks)
+	part(model, "RailLow", Vector3.new(6, 0.4, 0.3), base * CFrame.new(0, 1.1, 0), WOOD, Enum.Material.WoodPlanks)
+	for _, x in { -2.7, 0, 2.7 } do
+		part(model, "Post", Vector3.new(0.5, 3, 0.5), base * CFrame.new(x, 1.5, 0), WOOD_DARK, Enum.Material.Wood)
+	end
+	return rail
+end
+
+function StructureFactory.create(structureId, baseCFrame)
+	local builder = builders[structureId]
+	if not builder then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = structureId
+	local primary = builder(model, baseCFrame)
+	model.PrimaryPart = primary
+	return model
+end
+
+return StructureFactory

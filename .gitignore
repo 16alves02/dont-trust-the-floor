@@ -1,0 +1,25 @@
+# Roblox / Rojo build outputs
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+sourcemap.json
+
+# Tooling
+.rojo/
+aftman.toml.bak
+foreman.toml.bak
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Secrets and local data — never commit these
+.env
+.env.*
+*.pem
+*.key
+credentials*
+*secret*

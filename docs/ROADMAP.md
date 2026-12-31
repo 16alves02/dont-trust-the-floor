@@ -8,7 +8,7 @@ This roadmap is milestone-based, not a promise of calendar dates. Each phase mus
 - [ ] Establish Rojo project mapping.
 - [ ] Establish Luau style, module boundaries and test conventions.
 - [ ] Create a greybox Home Island.
-- [ ] Define the first player journey and tutorial objective.
+- [ ] Define the first player journey and tutorial objective.\n- [ ] Confirm the free-to-play plus optional premium-content direction before commercial implementation.\n- [ ] Define the free-player promise and monetisation fairness rules.
 
 **Exit:** a new player can spawn, understand the lighthouse objective and navigate the test island.
 
@@ -41,7 +41,7 @@ This roadmap is milestone-based, not a promise of calendar dates. Each phase mus
 - [ ] Session locking.
 - [ ] Bounded retries and failure handling.
 - [ ] Duplicate-safe reward flow.
-- [ ] Rejoin and concurrency tests.
+- [ ] Rejoin and concurrency tests.\n- [ ] Define cosmetic inventory and entitlement data boundaries.
 
 **Exit:** progression survives rejoin and tested failure scenarios without data loss or duplication.
 
@@ -77,13 +77,36 @@ This roadmap is milestone-based, not a promise of calendar dates. Each phase mus
 
 **Exit:** no known critical exploit, data-loss issue or blocker to the intended player journey.
 
-## Phase 7 — Public release
+## Phase 7 — Commerce foundation (after core loop validation)
+
+- [ ] Confirm commercial model and initial offer catalogue.
+- [ ] Create separate test products/passes in a test experience.
+- [ ] Implement server-side, idempotent developer-product receipt fulfilment if repeatable products are needed.
+- [ ] Implement pass ownership checks and entitlement mapping.
+- [ ] Implement cosmetic inventory and equip validation.
+- [ ] Test retries, failed APIs, profile loading, server shutdown and duplicate receipts.
+- [ ] Define player support and purchase recovery procedures.
+- [ ] Review Roblox policies and current platform requirements.
+
+**Exit:** test purchases are fulfilled exactly once, entitlements recover safely, and no offer provides pay-to-win advantage.
+
+## Phase 8 — Limited monetisation test
+
+- [ ] Release a small cosmetic catalogue only after the free experience is stable.
+- [ ] Test offer clarity, value perception and shop usability.
+- [ ] Monitor purchase errors and player sentiment.
+- [ ] Review conversion alongside retention and free-player experience.
+- [ ] Adjust or remove offers that damage trust or progression.
+
+**Exit:** purchases are reliable and optional; player experience remains healthy for non-paying users.
+
+## Phase 9 — Public release
 
 - [ ] Final Roblox experience configuration.
 - [ ] Store page, thumbnails and icon.
 - [ ] Privacy and community settings review.
 - [ ] Release checklist and rollback plan.
-- [ ] Publish only after explicit approval.
+- [ ] Monetisation and DevEx eligibility review against current Roblox rules.\n- [ ] Publish only after explicit approval.
 
 **Exit:** public release is approved and monitored.
 
@@ -96,7 +119,7 @@ Only pursue these after the core experience is validated:
 - Community restoration goals.
 - Curated player-created challenges.
 - Cosmetic customisation.
-- Seasonal narrative events.
+- Seasonal narrative events.\n- Paid private servers if player demand supports them.\n- Subscriptions only if recurring benefits can be delivered consistently.
 
 ## Product metrics
 
@@ -107,6 +130,6 @@ Track only what is needed to improve the experience:
 - Return rate at day 1, day 7 and day 30.
 - Expedition participation.
 - Build placement and restoration activity.
-- Crash/error and data-save failure rates.
+- Crash/error and data-save failure rates.\n- Shop views and purchase errors.\n- Cosmetic ownership/equip rates.\n- Purchase conversion and revenue per active user, interpreted alongside retention and player feedback.
 
-Do not optimise for session length alone. A healthy experience should respect player time.
+Do not optimise for session length or spending alone. A healthy experience should respect player time and remain enjoyable without purchases.

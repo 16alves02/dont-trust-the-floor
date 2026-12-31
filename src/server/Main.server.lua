@@ -47,6 +47,13 @@ bloom.Intensity = 0.35
 bloom.Size = 24
 bloom.Threshold = 0.85
 bloom.Parent = Lighting
+task.spawn(function()
+	-- Slow golden day cycle: atmosphere lives without punishing anyone.
+	while true do
+		task.wait(20)
+		Lighting.ClockTime = 16.7 + math.sin(os.clock() / 240) * 1.1
+	end
+end)
 local grade = Instance.new("ColorCorrectionEffect")
 grade.Saturation = 0.12
 grade.Contrast = 0.05
@@ -181,6 +188,7 @@ local function stateFor(player)
 		directory = directory(),
 		stats = profile.stats,
 		discoveries = profile.discoveries,
+		discoveryDates = profile.discoveryDates,
 		claimedMissions = profile.claimedMissions,
 		ownedCosmetics = profile.ownedCosmetics,
 		equippedCosmetic = profile.equippedCosmetic,
@@ -359,11 +367,13 @@ local function onDiscover(player, island, discoveryId)
 		return
 	end
 	session.profile.discoveries[discoveryId] = true
+	session.profile.discoveryDates = session.profile.discoveryDates or {}
+	session.profile.discoveryDates[discoveryId] = os.date("%Y-%m-%d")
 	Analytics.discovery(player)
 	for itemId, amount in def.reward do
 		Logic.add(session.profile.inventory, itemId, amount, Config.Items[itemId].maxStack)
 	end
-	notify(player, "Journal: " .. def.title .. " — " .. def.text)
+	notify(player, "Discovery: " .. def.title .. " — " .. def.text)
 	pushState(player)
 end
 
@@ -387,10 +397,13 @@ local function onFish(player, island)
 			return
 		end
 		if math.random() < 0.72 then
-			local added = Logic.add(session.profile.inventory, "fish", 1, Config.Items.fish.maxStack)
+			local roll = math.random()
+			local rarity = if roll > 0.97 then "Golden fish (rare)" elseif roll > 0.85 then "Silver fish (uncommon)" else "Fish (common)"
+			local amount = if roll > 0.97 then 3 elseif roll > 0.85 then 2 else 1
+			local added = Logic.add(session.profile.inventory, "fish", amount, Config.Items.fish.maxStack)
 			if added > 0 then
-				session.profile.stats.gathered += 1
-				notify(player, "+1 Fish. A fine catch, wayfarer.")
+				session.profile.stats.gathered += added
+				notify(player, string.format("+%d %s. A fine catch, wayfarer.", added, rarity))
 				pushState(player)
 			else
 				notify(player, "Your bag is full of fish.")
@@ -399,6 +412,29 @@ local function onFish(player, island)
 			notify(player, "It slipped away. The sea keeps its secrets today.")
 		end
 	end)
+end
+
+local GUESTBOOK_WORDS = {
+	"Beautiful island, wayfarer.",
+	"The lighthouse looks loved.",
+	"Thank you for the visit.",
+	"Your garden made me smile.",
+}
+local function onGuestbook(player, island)
+	local session = sessions[player]
+	if not session or rateLimited(session, "guestbook") then
+		return
+	end
+	if island.dockPosition and distanceTo(player, island.dockPosition) > 30 then
+		return
+	end
+	local word = GUESTBOOK_WORDS[math.random(#GUESTBOOK_WORDS)]
+	if island.owner and island.owner ~= player then
+		notify(island.owner, player.DisplayName .. " signed your guestbook: " .. word)
+		notify(player, "You signed the guestbook: " .. word)
+	else
+		notify(player, "Your guestbook waits for visitors: " .. word)
+	end
 end
 
 local expeditionIsland = nil
@@ -597,6 +633,11 @@ remote("SailExpedition").OnServerInvoke = function(player)
 	end
 	root.CFrame = expeditionIsland.dockCFrame
 	session.currentOwnerId = 0
+	task.delay(1, function()
+		if sessions[player] == session then
+			notify(player, "Optional: find the ruins, gather copper, or just sit by the shore.")
+		end
+	end)
 	return { ok = true, code = "ok", message = "You sailed to Verdant Reach. Copper and herbs grow here." }
 end
 
@@ -720,6 +761,7 @@ local callbacks = {
 	onDiscover = onDiscover,
 	onExpeditionReturn = onExpeditionReturn,
 	onFish = onFish,
+	onGuestbook = onGuestbook,
 }
 
 expeditionIsland = WorldService.buildExpedition(

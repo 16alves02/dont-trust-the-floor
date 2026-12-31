@@ -13,6 +13,7 @@ export type ProfileData = {
 	allowVisits: boolean,
 	allowHelp: boolean,
 	discoveries: { [string]: boolean },
+	discoveryDates: { [string]: string },
 	claimedMissions: { [string]: boolean },
 	ownedCosmetics: { [string]: boolean },
 	equippedCosmetic: string?,
@@ -44,6 +45,7 @@ function Profile.default(itemIds: { string }): ProfileData
 		allowVisits = true,
 		allowHelp = false,
 		discoveries = {},
+		discoveryDates = {},
 		claimedMissions = {},
 		ownedCosmetics = {},
 		equippedCosmetic = nil,
@@ -138,6 +140,13 @@ function Profile.sanitize(
 			return out
 		end
 		profile.discoveries = cleanSet(raw.discoveries, validIds.discoveries)
+		if type(raw.discoveryDates) == "table" then
+			for id, date in raw.discoveryDates do
+				if profile.discoveries[id] and type(date) == "string" and #date <= 10 then
+					profile.discoveryDates[id] = date
+				end
+			end
+		end
 		profile.claimedMissions = cleanSet(raw.claimedMissions, validIds.missions)
 		profile.ownedCosmetics = cleanSet(raw.ownedCosmetics, validIds.cosmetics)
 		if

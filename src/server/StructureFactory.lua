@@ -112,6 +112,14 @@ function builders.campfire(model, base)
 	light.Parent = flame
 	for _, x in { -4.2, 4.2 } do
 		part(model, "SeatLog", Vector3.new(0.9, 4.6, 0.9), base * CFrame.new(x, 0.7, 0) * CFrame.Angles(math.rad(90), 0, 0), WOOD, Enum.Material.Wood, Enum.PartType.Cylinder)
+		local seat = Instance.new("Seat")
+		seat.Name = "CampfireSeat"
+		seat.Size = Vector3.new(2, 0.4, 2)
+		seat.CFrame = base * CFrame.new(x, 1.3, 0)
+		seat.Transparency = 1
+		seat.Anchored = true
+		seat.CanCollide = false
+		seat.Parent = model
 	end
 	return ring
 end
@@ -125,6 +133,15 @@ function builders.shellChime(model, base)
 		shell.CanCollide = false
 	end
 	return post
+end
+
+function builders.sapling(model, base)
+	local trunk = part(model, "Trunk", Vector3.new(4.4, 0.8, 0.8), base * CFrame.new(0, 2.2, 0) * CFrame.Angles(0, 0, math.rad(90)), WOOD_DARK, Enum.Material.Wood, Enum.PartType.Cylinder)
+	for i, offset in { Vector3.new(0, 5.2, 0), Vector3.new(1.2, 4.4, 0.5), Vector3.new(-1.1, 4.6, -0.4) } do
+		local leaves = part(model, "Leaves", Vector3.new(3.2, 2.8, 3.2), base * CFrame.new(offset), Color3.fromRGB(84, 170, 96), Enum.Material.Grass, Enum.PartType.Ball)
+		leaves.CanCollide = false
+	end
+	return trunk
 end
 
 function StructureFactory.create(structureId, baseCFrame)

@@ -40,6 +40,14 @@ The first playable milestone is deliberately small:
 
 Persistent visits, trading, player-created challenges, additional biomes and seasonal events are later milestones, not launch requirements.
 
+## Commercial direction
+
+**Recommended proposal: free-to-play with optional premium content**, pending explicit product confirmation. Revenue should focus on optional cosmetics and social options, not gameplay power.
+
+Potential channels include Game Passes, carefully scoped Developer Products, private servers, future subscriptions when recurring content is sustainable, and eligible Creator Rewards. The full core loop — exploration, restoration, crafting and essential progression — must remain achievable without spending Robux. No pay-to-win, paid energy or paid randomised rewards.
+
+See [Monetisation Strategy](docs/MONETIZATION.md) for the offer catalogue, fairness rules, commerce safeguards and rollout gates.
+
 ## Repository structure
 
 ```text
@@ -50,14 +58,14 @@ Persistent visits, trading, player-created challenges, additional biomes and sea
 │   ├── server/
 │   └── shared/
 └── docs/
-    ├── GAME-DESIGN.md
+    ├── GAME-DESIGN.md\n    ├── MONETIZATION.md
     ├── TECHNICAL-DESIGN.md
     └── ROADMAP.md
 ```
 
 ## Development status
 
-**Concept and technical foundation — in preparation.** This repository does not yet contain a validated playable build. All gameplay, persistence, multiplayer and device compatibility claims must be tested in Roblox Studio before being described as implemented.
+**Concept and technical foundation — in preparation.** This repository does not yet contain a validated playable build. All gameplay, persistence, multiplayer, monetisation and device compatibility claims must be tested in Roblox Studio before being described as implemented.
 
 ## Local setup
 
@@ -83,7 +91,7 @@ Do not enable production DataStore access for development places. Use a separate
 ## Documentation
 
 - [Game Design](docs/GAME-DESIGN.md)
-- [Technical Design](docs/TECHNICAL-DESIGN.md)
+- [Monetisation Strategy](docs/MONETIZATION.md)\n- [Technical Design](docs/TECHNICAL-DESIGN.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Naming
